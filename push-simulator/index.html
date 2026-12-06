@@ -1,0 +1,2584 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>推箱模拟器</title>
+<style>
+:root{color-scheme:light;--ink:#18283d;--muted:#586a7f;--line:#d7dfe9;--blue:#195dc8;--light:#ebf3ff;--bg:#f0f4f8;--danger:#b7392e;--focus:#4780cf}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.48 Inter,"Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.site,main{max-width:1380px;margin:auto;padding:0 clamp(14px,3vw,38px)}
+.site,.actions,.row,.between,.tabs,.view,.controls,.legend,.meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.between,.site{justify-content:space-between}
+.site{min-height:64px;padding-block:12px}
+h1,h2,h3,p{margin:0}
+h1{font-size:20px;letter-spacing:.04em}
+h2{font-size:18px}
+h3{font-size:14px;font-weight:650}
+.tagline,.dim,.caption,.hint{color:var(--muted)}
+.tagline{margin-left:9px}
+.caption,.hint,.meta,.legend{font-size:13px}
+.logo{width:30px;height:30px;background:#195dc8;border-radius:8px;display:grid;place-items:center;margin-right:2px}
+.logo:after{content:"";width:15px;height:15px;background:linear-gradient(45deg,transparent 44%,white 45% 53%,transparent 54%);border:2px solid white;border-radius:3px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 326px;gap:16px;align-items:start;padding-block:18px}
+.panel{min-width:0;background:white;border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 7px #22385a07}
+button,input,textarea,select{font:inherit;color:inherit;min-width:0;font-variant-numeric:tabular-nums}
+button,select,input:not([type=range]):not([type=checkbox]),textarea{border:1px solid #c9d4e1;border-radius:7px;background:#fff;padding:6px 10px}
+button,select,summary{cursor:pointer}
+button{font-weight:500;white-space:nowrap;transition:background .1s}
+button:hover:not(:disabled),select:hover{background:#f2f6fc}
+button:disabled{color:#8391a2;background:#f5f7fa;cursor:default}
+button.primary{background:var(--blue);border-color:var(--blue);color:white}
+button.primary:hover:not(:disabled){background:#164eaa}
+button.primary:disabled{background:#e0e6ee;color:#718198;border-color:#e0e6ee}
+button.light,button[aria-pressed=true]{color:#134ea7;background:var(--light);border-color:#96b7e9}
+button.text{color:var(--blue);background:transparent;border-color:transparent;padding:4px 5px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+input[type=range]{accent-color:var(--blue);width:100%;margin:0;cursor:pointer}
+input[type=checkbox]{accent-color:var(--blue)}
+textarea{resize:vertical;width:100%;font:14px/1.55 "IBM Plex Mono",Consolas,monospace;display:block}
+input[type=text],textarea{background:#fcfdff}
+select{padding-right:5px;max-width:100%}
+label.check{display:flex;align-items:center;cursor:pointer;gap:4px}
+.board-head,.view,.meta,.timeline{padding:10px 16px}
+.board-head{border-bottom:1px solid var(--line)}
+#sample{max-width:257px;font-weight:600}
+.meta{justify-content:space-between;padding-block:6px 9px;min-height:33px}
+.key{display:inline-block;width:11px;height:11px;vertical-align:-1px;margin-right:4px}
+.person{border-radius:50%;background:#195dc8}
+.box{border:1px solid #70522d;background:#f3c16d;border-radius:2px}
+.highlight{border:2px solid #ba4811;border-radius:2px}
+#viewport{height:clamp(350px,calc(100vh - 350px),800px);position:relative;margin:0 10px;background:#f5f8fc;border-radius:9px;overflow:hidden}
+#board{width:100%;height:100%;display:block;touch-action:none;outline-offset:-3px}
+.view{justify-content:space-between;padding-block:7px;gap:4px 12px}
+.view .row{gap:3px}
+.view button,.small{font-size:13px;padding:4px 8px}
+.timeline{border-top:1px solid var(--line);display:grid;gap:8px}
+.timeline .between{gap:6px}
+#jump{width:88px;padding:3px 6px;text-align:center}
+.stats{display:flex;gap:16px;color:var(--muted);font-size:13px}
+.stats strong{color:var(--ink)}
+.controls{gap:6px}
+.controls .primary{min-width:72px}
+.aside{padding:14px;display:grid;gap:13px}
+.tabs{padding:3px;background:var(--bg);border-radius:9px;gap:0}
+.tabs button{flex:1;font-weight:600;background:transparent;border-color:transparent;color:var(--muted)}
+.tabs button[aria-pressed=true]{color:#194f9d;background:white;border:1px solid #dce4ee;box-shadow:0 1px 3px #1537610f}
+.stack{display:grid;gap:10px;min-width:0}
+.section{border-top:1px solid var(--line);padding-top:11px}
+.pad{display:grid;grid-template-columns:repeat(3,40px);gap:4px}
+.pad button{height:35px;font:21px/1 Inter,"Segoe UI",sans-serif;padding:0;color:#788799;background:#f5f7fa;border-color:#dfe5ec}
+.pad .ok{color:#124fa9;background:#e6f0ff;border-color:#86addf}
+.pad i{place-self:center;width:16px;height:16px;background:var(--blue);border-radius:50%;grid-area:2/2}
+.pad button[data-d="1"]{grid-area:1/2}.pad button[data-d="3"]{grid-area:3/2}
+.pad button[data-d="0"]{grid-area:2/3}.pad button[data-d="2"]{grid-area:2/1}
+.pad-info{display:grid;gap:7px}
+.equal>*{flex:1}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tools button{padding-inline:4px}
+.tool-panel{display:grid;gap:8px;min-width:0}
+.tool-panel input[type=number]{padding:5px 8px!important}
+.tool-panel .field{font-size:13px}
+.tool-panel .triple{display:flex;gap:6px}
+.tool-panel .triple label{flex:1}
+.tool-panel .triple input{font-size:14px}
+.tool-panel .row{gap:6px}
+#stamp-info{color:var(--blue);font-weight:500}
+#stamp-info.invalid,#pointer.invalid{color:var(--danger)}
+@media(min-width:766px){main>section.panel{position:sticky;top:8px}}
+.notice{background:#eef5ff;color:#214d85;border-radius:8px;padding:9px 11px;font-size:13px;overflow-wrap:anywhere}
+.notice.error{background:#fff0e9;color:#9d3413}
+.notice.success{background:#e8f6f1;color:#11644c}
+#guide{gap:9px}
+#phase{font-size:14px;font-weight:600;color:#194f9d}
+#checkpoint{width:100%}
+#lesson-note{min-height:4.4em}
+#closeup{width:100%;display:block;cursor:pointer}
+#row-heights{display:grid;grid-template-columns:repeat(auto-fit,minmax(39px,1fr));gap:4px;text-align:center}
+#row-heights div{background:var(--bg);border-radius:5px;padding:3px}
+#row-heights small{display:block;color:var(--muted)}
+#row-heights .outside{background:none;color:var(--muted)}
+#row-heights .outside small{text-decoration:line-through}
+#frame-mode{min-width:0;flex:1}
+#frame-reasons-text{white-space:pre-line}
+#trial-legs{overflow-wrap:anywhere;user-select:all}
+#lesson-dialog{width:min(560px,94vw)}
+#lesson-dialog p{line-height:1.62}
+#lesson-dims{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+#lesson-dialog .tabs{margin-bottom:2px}
+#lesson-dialog details summary{color:var(--blue);font-weight:550}
+#lesson-dialog details .stack{margin-top:12px;gap:9px;font-size:13px}
+.totals{display:grid;gap:4px;padding:0 2px;overflow-wrap:anywhere}
+.totals output{font-size:clamp(15px,3vw,20px);color:#134ea7;font-weight:650;user-select:all}
+#lesson-size{font-weight:600;color:var(--blue)}
+#row-heights{max-height:155px;overflow:auto}
+#tracking{color:#984414;font-weight:500}
+.mini-tag{display:flex;align-items:center;gap:8px}
+#box-label{width:55px;text-align:center}
+.palette{display:grid;gap:5px}
+.palette>div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px}
+.palette button{padding:4px 2px}
+.field{display:grid;gap:4px;min-width:0}
+.field input,.field select{width:100%}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hint{line-height:1.6}
+.search-area{display:grid;gap:7px}
+#found{padding:9px 11px;border:1px solid var(--line);border-radius:7px}
+dialog{color:var(--ink);border:1px solid var(--line);padding:22px;border-radius:14px;width:min(470px,94vw);box-shadow:0 25px 90px #19325126}
+dialog::backdrop{background:#182b4677}
+dialog .stack{gap:15px}
+dialog form{margin:0}
+dialog .actions{justify-content:flex-end}
+#ascii{white-space:pre;overflow:auto;letter-spacing:.1em}
+#text-route{min-height:170px}
+.error-text{color:var(--danger);font-size:13px}
+kbd{border:1px solid var(--line);border-radius:5px;padding:1px 5px;font:inherit;background:#f6f9fc}
+@media(max-width:950px){main{grid-template-columns:minmax(0,1fr) 303px;gap:10px;padding-inline:12px}.board-head,.view,.meta,.timeline{padding-inline:11px}.stats{gap:7px}.tagline{display:none}}
+@media(max-width:765px){main{grid-template-columns:1fr;padding-top:10px}.site{min-height:54px;gap:6px}.site button{padding:5px 8px}.site .actions{gap:4px}h1{font-size:17px}#viewport{height:clamp(294px,68vw,452px)}.aside{padding:12px}.pad-wrap{justify-content:center;gap:22px}.controls{gap:4px}.controls button,.controls select{padding:6px 7px}.controls .primary{min-width:56px}#sample{max-width:225px}.stats{flex-wrap:wrap}}
+@media(pointer:coarse){.pad button{height:42px}.pad{grid-template-columns:repeat(3,42px)}input,select,textarea{font-size:16px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="site">
+  <div class="row"><span class="logo" aria-hidden="true"></span><h1>推箱模拟器</h1><span class="tagline">每走一步，必须推动一只箱子</span></div>
+  <div class="actions">
+    <button id="help" class="text">使用说明</button>
+    <button id="open">打开</button><input type="file" accept=".json,application/json" id="file" hidden>
+    <button id="save">保存</button><button id="new" class="primary">新建棋盘</button>
+  </div>
+</div></header>
+<main>
+  <section class="panel" aria-label="棋盘与回放">
+    <div class="board-head between">
+      <select id="sample" aria-label="选择示例棋盘"></select>
+      <span id="size" class="dim"></span>
+    </div>
+    <div class="view">
+      <div class="row">
+        <button id="smaller" aria-label="缩小">−</button>
+        <button id="fit">全盘</button>
+        <button id="larger" aria-label="放大">＋</button>
+        <button id="focus">跟随人物</button>
+      </div>
+      <div class="legend">
+        <span><i class="key person"></i>人物</span><span><i class="key box"></i>箱子</span>
+        <span><i class="key highlight"></i>选中箱</span>
+        <label class="check"><input type="checkbox" id="trail" checked>轨迹</label>
+      </div>
+    </div>
+    <div id="viewport"><canvas id="board" tabindex="0" aria-label="棋盘，方向键推箱，点击箱子跟踪"></canvas></div>
+    <div class="meta">
+      <span id="player"></span><span id="tracking" hidden></span><span class="dim" id="pointer"></span>
+    </div>
+    <div id="timeline" class="timeline">
+      <div class="between">
+        <label>第 <input type="number" id="jump" min="0" step="1" aria-label="跳转步数"> / <strong id="total"></strong> 步</label>
+        <div class="stats"><span>横推 <strong id="h"></strong></span><span>竖推 <strong id="v"></strong></span><span>转弯 <strong id="turns"></strong></span></div>
+      </div>
+      <input type="range" id="seek" min="0" step="1" aria-label="回放进度">
+      <div class="controls">
+        <button id="first">起点</button><button id="back">上一步</button>
+        <button id="play" class="primary">播放</button><button id="next">下一步</button>
+        <button id="turn">下个转弯</button><button id="last">终点</button>
+        <select id="speed" aria-label="每秒播放步数">
+          <option value="3">3 步/秒</option><option value="12" selected>12 步/秒</option>
+          <option value="60">60 步/秒</option><option value="500">500 步/秒</option>
+          <option value="5000">5,000 步/秒</option>
+        </select>
+      </div>
+    </div>
+  </section>
+  <aside class="panel aside">
+    <div class="tabs"><button id="guide-tab">构造</button><button id="sim-tab">试推</button><button id="edit-tab">摆盘</button></div>
+    <div id="status" class="notice" role="status" hidden></div>
+    <div id="guide" class="stack" hidden>
+      <div class="row equal"><button id="rules" class="light">构造参数</button><button id="big-count">大盘计数</button></div>
+      <div class="row"><label for="frame-mode">蓝框上下沿</label><select id="frame-mode">
+        <option value="pair">按整排能否配对</option>
+        <option value="single">按单箱能否续推</option>
+      </select></div>
+      <p id="frame-note" class="caption"></p>
+      <details id="frame-reasons" hidden><summary>查看各排退出蓝框的原因</summary><div id="frame-reasons-text" class="caption"></div></details>
+      <div class="row equal"><button id="touch-bottom" class="small"></button><button id="touch-top" class="small"></button></div>
+      <details id="terminal-demo"><summary>从终点试推一只箱子</summary>
+        <div class="stack">
+          <p class="caption">各排独立从原终点试推。只展示已逐步验证的路线。没找到续推时，仍保留未证实锁死的排。</p>
+          <select id="trial-rank" aria-label="选一排看合法续推"></select>
+          <span id="trial-legs" class="caption"></span>
+          <button id="trial-jump" class="small">跳到续推的最后一步前</button>
+        </div>
+      </details>
+      <div id="phase"></div>
+      <select id="checkpoint" aria-label="跳转到关键步骤"></select>
+      <div class="row equal"><button class="small" id="prev-mark">上一处</button><button class="small light" id="play-mark">播放本段</button><button class="small" id="next-mark">下一处</button></div>
+      <p id="lesson-note" class="caption" aria-live="polite"></p>
+      <div class="section between"><h3>人物附近</h3><span id="action" class="caption"></span></div>
+      <canvas id="closeup" aria-label="人物所在区域，点箱子可跟踪"></canvas>
+      <h3>各排高度 <span class="caption">划线排号已退出蓝框</span></h3>
+      <div id="row-heights"></div>
+      <p class="hint" id="bank-width"></p>
+    </div>
+    <div id="sim" class="stack">
+      <div class="between pad-wrap">
+        <div class="pad" aria-label="手动推箱">
+          <button data-d="1" aria-label="上推">↑</button>
+          <button data-d="2" aria-label="左推">←</button><i></i>
+          <button data-d="0" aria-label="右推">→</button>
+          <button data-d="3" aria-label="下推">↓</button>
+        </div>
+        <div class="pad-info"><strong id="possible"></strong>
+          <label class="check"><input id="slide" type="checkbox">直推到底</label>
+          <span class="hint">键盘方向键也可推</span>
+        </div>
+      </div>
+      <div class="section stack">
+        <div class="between"><h3>从当前步试推</h3><button id="record" class="text small">查看路线</button></div>
+        <textarea id="batch" rows="3" aria-label="待执行路线" spellcheck="false" placeholder="右4 上2 左3&#10;也可写 R4 U2 L3 或 →4 ↑2 ←3"></textarea>
+        <div class="row equal"><button class="light" id="run">执行路线</button><button id="restore" hidden>恢复分叉前</button></div>
+        <p class="hint">遇到非法步立即停止。回退后改推其他方向，可从该步分叉。</p>
+      </div>
+      <div class="section search-area">
+        <div class="between"><h3>最长续推</h3><button id="search">开始搜索</button></div>
+        <p class="hint">从当前局面搜索，最多访问 20 万个节点。穷举完成才标记为最优。</p>
+        <div id="found" class="stack" hidden><span id="search-info" class="caption" role="status"></span><button id="accept">载入续推</button></div>
+      </div>
+    </div>
+    <div id="edit" class="stack" hidden>
+      <div class="row tools">
+        <button data-tool="box">箱子</button><button data-tool="person">人物</button>
+        <button data-tool="erase">擦除</button><button data-tool="select">框选</button>
+        <button data-tool="stamp">功能组</button><button data-tool="pan">平移</button>
+      </div>
+      <div class="tool-panel" id="tag-fields">
+        <div class="palette" role="group" aria-label="常用箱子标签">
+          <div><button data-label="$">普通箱</button>
+            <button data-label="◇" title="快捷键 -">◇ 辅助</button>
+            <button data-label="□" title="快捷键 =">□ 掉头</button></div>
+          <div><button data-label="U">U</button><button data-label="D">D</button>
+            <button data-label="K">K</button><button data-label="V">V</button></div>
+        </div>
+        <div class="between">
+          <label class="mini-tag">标签 <input id="box-label" maxlength="1" type="text" value="$" autocomplete="off"></label>
+          <span class="dim caption">可输入字母、数字、- 或 =</span>
+        </div>
+      </div>
+      <p class="hint" id="brush-hint"></p>
+      <div class="tool-panel" id="selection-tools" hidden>
+        <div class="between"><strong id="selected-count"></strong><div class="row"><button class="small" id="select-all">全选</button><button class="small" id="deselect">取消选择</button></div></div>
+        <div class="row equal"><button id="clone" class="light">复制摆放</button><button id="delete-selected">删除选中</button></div>
+      </div>
+      <div class="tool-panel" id="stamp-tools" hidden>
+        <select id="kind" aria-label="选择功能组">
+          <optgroup label="完整组合">
+            <option value="pair">双侧 U/D ＋ K · 上下两趟</option>
+            <option value="scan">双侧 U/D ＋ K · 掉头换列</option>
+            <option value="idle">闲置通道换箱 · K 与 V</option>
+          </optgroup>
+          <optgroup label="单独拼装">
+            <option value="bank">单侧 U/D ＋ ◇ 辅助箱</option>
+            <option value="U">U 箱排</option><option value="D">D 箱排</option>
+            <option value="K">K 通道列</option><option value="◇">◇ 辅助箱排</option>
+            <option value="turn">□ 三箱掉头组</option>
+            <option value="copy" id="clip-option" disabled>复制的选区</option>
+          </optgroup>
+        </select>
+        <div class="triple">
+          <label class="field"><span id="num-label"></span><input type="number" id="groups" min="1" max="512"></label>
+          <label class="field">上下排行差<input type="number" id="height-gap" min="4" step="4" value="4"></label>
+          <label class="field" title="每侧最近一组距中心的列数">中心到内组<input type="number" id="inner" min="4" step="2" value="4"></label>
+          <label class="field"><span id="spacing-label"></span><input type="number" id="spacing" min="1" value="4"></label>
+        </div>
+        <div class="row"><label class="check"><input type="checkbox" id="flip-x">左右翻转</label><label class="check"><input type="checkbox" id="flip-y">上下翻转</label></div>
+        <label class="check"><input type="checkbox" id="with-route" checked>同步摆好人物并载入示范路线</label>
+        <span id="stamp-info" class="caption" role="status"></span>
+        <div class="pair">
+          <label class="field">左下角列 x<input id="stamp-x" type="number" step="1"></label>
+          <label class="field">左下角行 y<input id="stamp-y" type="number" step="1"></label>
+        </div>
+        <div class="row equal"><button id="place" class="light">按坐标放置</button><button id="fresh">放到新棋盘</button></div>
+      </div>
+      <div class="section stack" id="ranges">
+        <h3>按坐标批量摆盘</h3>
+        <div class="pair">
+          <label class="field">列 x<input id="xs" type="text" placeholder="4:20:4"></label>
+          <label class="field">行 y<input id="ys" type="text" placeholder="8,12"></label>
+        </div>
+        <p class="hint">4:20:4 表示从 4 到 20，每隔 4 格。列和行可填单值、范围或逗号列表，作用于所有交点。</p>
+        <button id="apply-range" class="light">批量放箱</button>
+      </div>
+      <div class="row equal"><button id="undo-edit">撤销</button><button id="redo-edit">重做</button><button id="clear-edit">清空箱子</button></div>
+      <div class="section stack">
+        <p class="hint" id="after-edit">应用改动后，当前棋盘成为第 0 步。</p>
+        <div class="row equal"><button id="cancel-edit">取消摆盘</button><button id="apply-edit" class="primary">开始试推</button></div>
+      </div>
+    </div>
+  </aside>
+</main>
+<dialog id="lesson-dialog">
+  <div class="stack">
+    <div class="between"><h2>规则箱阵构造</h2><button data-close>关闭</button></div>
+    <div class="tabs"><button id="construct-small">摆盘与回放</button><button id="construct-big">大盘计数</button></div>
+    <div id="small-form" class="stack">
+      <div class="pair">
+        <label class="field">换向方式<select id="layout-mode"><option value="turn">左端掉头</option><option value="center">中央换箱</option><option value="edge">中央换箱 · 改线贴边</option></select></label>
+        <label class="field">棋盘尺寸<select id="board-size"><option value="0">贴合构造</option><option value="100">固定 100 × 100</option></select></label>
+      </div>
+      <div id="lesson-dims">
+        <label class="field">主箱排数<input type="number" id="ranks" min="3" max="62"></label>
+        <label class="field">相邻两排初始行差<input type="number" id="rank-gap" min="8" step="4"></label>
+        <label class="field">右箱阵组数<input type="number" id="tiles" min="2"></label>
+        <label class="field">轮数<input type="number" id="rounds" min="1"></label>
+      </div>
+      <label class="field">掉头辅助箱 ◇<select id="helper-mode"><option value="band">只裁上下边缘，中间按周期铺满</option><option value="full">所有辅助行按周期铺满</option><option value="used">只保留这条路线推过的 ◇</option></select></label>
+      <p class="hint">行差可取 8、12、16 等。取 8 时两排可能暂时同高。切换换向方式时自动调整组数，优先保持总宽度。</p>
+      <div class="totals"><span id="lesson-size"></span><span class="hint" id="small-banks"></span></div>
+      <p class="error-text" id="lesson-error" role="alert" hidden></p>
+      <details id="rules-fold"><summary>查看摆法与路线</summary><div id="layout-rules" class="stack"></div></details>
+      <button class="primary" id="generate">生成并验证路线</button>
+    </div>
+    <div id="big-form" class="stack" hidden>
+      <div class="pair">
+        <label class="field">正方形边长<input id="big-side" type="number" value="100000000" min="1" max="100000000"></label>
+        <label class="field">相邻两排初始行差<input id="big-gap" type="number" value="16" min="8" step="4"></label>
+      </div>
+      <p class="caption" id="big-overview"></p>
+      <div id="big-totals" class="stack"></div>
+      <div class="between"><button id="verify-big" class="primary">逐轮复核两种构造</button><span id="verify-info" role="status" class="caption"></span></div>
+      <details id="big-proof"><summary>参数选择、步数公式与合法性</summary>
+        <div class="stack">
+          <p><strong>选取参数</strong>　边长 S、行差 D。主箱排数 k = 1 + ⌊(S−20)/D⌋，轮数 R = min(⌊k/3⌋, ⌊(S−4)/40⌋)。右侧组数 B 取能放进棋盘的最大整数。左端方案宽 24R+8B+4，中央方案宽 8R+8B+12。高度 H = 20+D(k−1)。多余的行列留空。这是指定调度的步数，最优值另需证明。</p>
+          <p><strong>计步</strong>　先按各通道都闲置计费。共 4R 次扫描，每次基础步数 H−3，通道数 (H−12)/4。每条通道另加 2 步（中央），或 2(X−t)+8 步（左端，扫描列 X，掉头列 t）。</p>
+          <p>设 g 从 0 起编号奇偶组，n = B−g，d 为更新前的实际行差。每对的两趟在基础上共增加 4n(8R+4+4B) + 8n(d+4) 步。中央方案还要加上 16+8g+16B+4(d+4) 步，计入多出来的左组与闲置步数的调整。</p>
+          <p>第 r 轮有 k+1−2r 对。奇数组行差为 D，偶数组的行差总和为 D × 偶数对数 − 4(k−2r)，因为每处相邻对的交界恰好使行差减 4。分别对奇数轮、偶数轮的二次式精确求和。</p>
+          <p><strong>为何能重复</strong>　每轮开始，区间 [r, k+1−r] 内的各排都在初始高度。奇数组把不相交的两排向外各推 4 行。偶数组的行差至少为 D−8。即使同高，两排也错开两列。邻对的竖推范围最多在端点相接，相接的主箱占不同列。偶数组结束，中间各排的位移抵消，换内侧端点可继续。</p>
+          <p>在有效箱阵内，每组的起推列与下排相符，上排向外错开两列。两次掉头分用两条辅助行，各自的 ◇ 向外移两列，恰好对应下方主箱排数的奇偶翻转。下组每端收两列，换用相反的起推余数。最后右侧还剩 B−2R+1 组。默认在最低 K 通道下两行到最高 K 通道下两行之间，按周期铺满每条辅助行。</p>
+          <p>每条通道进入时，横推箱都在 X−1。左端掉头占四列，每次扫描换一套。中央闲置行提前一格拐弯，把竖推箱送到 X+1，接预放的新竖推箱。相邻通道相隔四行，旧换箱道具留在扫描线左侧。两种方案都使下一列 X+2 左边有箱可推。</p>
+          <p><strong>独立复核</strong>　以中线为横坐标原点，计算全部箱子的坐标平方和减去人物的坐标平方。每推一步此值增加 2。复核时逐轮检查有效组数和列余数，分别累加主箱、辅助箱、扫描与换向的净变化，除以 2 后与路线求和对照。大盘采用整数运算与分组验证，逐步回放适用于小盘。</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</dialog>
+<dialog id="new-dialog">
+  <form id="new-form" class="stack">
+    <h2>新建棋盘</h2>
+    <div class="tabs"><button type="button" id="blank">空白棋盘</button><button type="button" id="paste">粘贴棋盘</button></div>
+    <div class="pair" id="dims">
+      <label class="field">列数<input type="number" id="width" value="24" min="1" max="512"></label>
+      <label class="field">行数<input type="number" id="height" value="16" min="1" max="512"></label>
+    </div>
+    <div class="stack" id="paste-fields" hidden>
+      <textarea id="ascii" aria-label="字符棋盘" rows="6" spellcheck="false" placeholder=".....&#10;...B.&#10;@A..."></textarea>
+      <p class="hint">第一行对应最上方，每行等长。@ 是人物，点或空格是空格。$、字母和数字都是箱子。用 <kbd>-</kbd> 代替 ◇，<kbd>=</kbd> 代替 □。</p>
+    </div>
+    <label class="field">左下角坐标<select id="origin"><option value="0">(0, 0)</option><option value="1">(1, 1)</option></select></label>
+    <p class="error-text" id="new-error" role="alert"></p>
+    <div class="actions"><button type="button" data-close>取消</button><button class="primary">进入摆盘</button></div>
+  </form>
+</dialog>
+<dialog id="route-dialog">
+  <div class="stack">
+    <div class="between"><h2>完整路线</h2><span id="record-size"></span></div>
+    <textarea readonly id="text-route" aria-label="完整路线" spellcheck="false"></textarea>
+    <p class="hint">从第 0 步开始，包含当前步之后的回放。R 右、U 上、L 左、D 下。</p>
+    <div class="actions"><button id="copy">复制</button><button data-close>关闭</button></div>
+  </div>
+</dialog>
+<dialog id="help-dialog">
+  <div class="stack">
+    <h2>使用说明</h2>
+    <p>每一步都要把相邻的一只箱子推向同方向的空格。所有标签遵守同一条规则。行号向上增大，列号向右增大。</p>
+    <p>摆盘时选「箱子」，点按钮换标签，或在棋盘上按 U、D、K、V、-、= 快速切换。- 表示 ◇，= 表示 □，粘贴棋盘也适用。</p>
+    <p><kbd>方向键</kbd> 手动推，按住 <kbd>Shift</kbd> 沿一个方向推到受阻。蓝色方向可推。<kbd>Ctrl</kbd> + <kbd>Enter</kbd> 执行输入的路线。</p>
+    <p><kbd>空格</kbd> 播放或暂停。<kbd>Z</kbd> 撤回一步，<kbd>Y</kbd> 重做。<kbd>Home</kbd> 和 <kbd>End</kbd> 跳转到起点和终点。分叉后可以恢复最近一次被替换的路线。</p>
+    <p>试推时点箱子查看固定编号、起点、当前位置和被推次数。再点一次取消。滚轮缩放，拖动平移。轨迹显示最近 200 步。</p>
+    <p>摆盘时可用中键或按住空格拖动平移。框选只选箱子，可按 Shift 加选、Alt 减选。拖动选中的箱子或按方向键移动。Ctrl+C、Ctrl+V 复制摆放，Delete 删除，Esc 取消。每次批量操作都可撤销。</p>
+    <p>功能组以点击的格子为左下角。蓝框表示可摆，红框表示越界或重叠。完整组合可同步放置人物和路线，摆好后点「开始试推」再播放。图中的 U、D 是初始箱排标签。</p>
+    <p>保存为本地 JSON，包含初始摆盘、整条路线和当前步数。棋盘每边最多 512 格，每条路线最多 200 万步。摆盘开始新实验时会重新编号。</p>
+    <div class="actions"><button data-close class="primary">知道了</button></div>
+  </div>
+</dialog>
+<script>
+(() => {
+"use strict";
+
+const limit = {side:512, steps:2000000, nodes:200000};
+const letters = "RULD", arrows = "→↑←↓", chinese = "右上左下";
+const units = ["$", "◇", "□", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"];
+const num = n => n.toLocaleString("en-US");
+
+function boxLabel(input) {
+  const ch=input.toUpperCase();
+  if(ch==="-" || ch==="－") return "◇";
+  if(ch==="=" || ch==="＝") return "□";
+  return ch;
+}
+
+function assert(ok, message) {
+  if (!ok) throw Error(message);
+}
+function dimensions(w,h) {
+  assert([w,h].every(a => Number.isInteger(a) && a>0 && a<=limit.side),
+         "宽、高分别须为 1 至 "+limit.side+" 的整数。");
+}
+function parseRoute(input) {
+  assert(typeof input==="string" && input.length<=limit.steps*4, "路线过长或格式有误。");
+  const pattern = /([RrUuLlDd右上左下→↑←↓])([0-9]*)|[\s,，]+/gy;
+  const data = new Uint8Array(limit.steps);
+  let size = 0;
+  while(pattern.lastIndex<input.length) {
+    const index = pattern.lastIndex;
+    const token = pattern.exec(input);
+    assert(token, "路线第 "+(index+1)+" 个字符有误。方向在前，步数在后，如 R3 U2。");
+    if(!token[1]) continue;
+    const ch = token[1].toUpperCase();
+    const d = (letters+chinese+arrows).indexOf(ch)%4;
+    const count = token[2] ? Number(token[2]) : 1;
+    assert(count>0 && count+size<=limit.steps, "步数须为正数，总计最多 "+num(limit.steps)+" 步。");
+    data.fill(d,size,size+count);
+    size+=count;
+  }
+  return data.subarray(0,size);
+}
+function encode(data) {
+  let chunks=[], tokens=[], i=0;
+  while(i<data.length) {
+    let j=i+1;
+    while(j<data.length && data[j]===data[i]) j++;
+    tokens.push(letters[data[i]]+(j-i>1 ? j-i : ""));
+    if(tokens.length===2000) { chunks.push(tokens.join(" ")); tokens=[]; }
+    i=j;
+  }
+  if(tokens.length) chunks.push(tokens.join(" "));
+  return chunks.join(" ");
+}
+function asciiMap(raw,origin) {
+  const lines = raw.replace(/\r/g,"").replace(/^\n+|\n+$/g,"").split("\n");
+  const w=lines[0].length,h=lines.length;
+  dimensions(w,h);
+  let start=-1, boxes=[];
+  lines.forEach((row,k)=>{
+    assert(row.length===w,"第 "+(k+1)+" 行长度与第一行不同。空格也占一格。");
+    for(let i=0;i<w;i++) {
+      const ch=boxLabel(row[i]), p=(h-1-k)*w+i;
+      if(ch==="." || ch===" ") continue;
+      if(ch==="@") {
+        assert(start===-1,"只能放一个 @ 人物。");
+        start=p;
+      } else {
+        assert(units.includes(ch),"第 "+(k+1)+" 行第 "+(i+1)+" 列含不支持的符号 "+ch);
+        boxes.push([p,ch]);
+      }
+    }
+  });
+  assert(start>=0,"用 @ 放一个人物。");
+  return {w,h,origin,start,boxes};
+}
+function axisRange(text,min,count) {
+  const values=new Set();
+  const items=text.trim().split(/[,，]/);
+  assert(items.length<=count,"坐标项太多。");
+  for(const item of items) {
+    const m=item.trim().match(/^(-?\d+)(?::(-?\d+)(?::(\d+))?)?$/);
+    assert(m,"输入单个坐标、逗号列表或 起点:终点:间隔。");
+    const a=Number(m[1]), b=m[2]===undefined?a:Number(m[2]);
+    const s=m[3]===undefined?1:Number(m[3]);
+    assert(a>=min && b<min+count && a<=b && Number.isSafeInteger(s) && s>0,
+      "范围须递增且在 "+min+" 至 "+(min+count-1)+" 内，间隔须为正整数。");
+    for(let k=a;k<=b;k+=s) values.add(k-min);
+  }
+  return [...values];
+}
+
+// The history contains only directions. Each inverse push identifies its box
+// one cell ahead of the current player, so no board snapshots are needed.
+class Game {
+  constructor(spec) {
+    const {w,h,start,boxes,origin=[0,0]}=spec;
+    dimensions(w,h);
+    const onBoard=i=>Number.isInteger(i) && i>=0 && i<w*h;
+    assert(Array.isArray(origin) && origin.length===2 &&
+      origin.every(i=>Number.isInteger(i) && Math.abs(i)<=512),"坐标原点无效。");
+    assert(onBoard(start) && Array.isArray(boxes) && boxes.length<w*h,"人物或箱子数据无效。");
+    this.w=w; this.h=h; this.origin=origin.slice(); this.start=this.p=start;
+    this.grid=new Uint32Array(w*h);
+    this.initial=new Uint32Array(boxes.length+1);
+    this.positions=new Uint32Array(boxes.length+1);
+    this.pushes=new Uint32Array(boxes.length+1);
+    this.labels=[""];
+    for(const box of boxes) {
+      assert(Array.isArray(box) && box.length===2, "箱子格式有误。");
+      const [p,label]=box,id=this.labels.length;
+      assert(onBoard(p) && p!==start && !this.grid[p] && units.includes(label),
+        "箱子 #"+id+" 的位置或标签无效。");
+      this.labels.push(label);
+      this.grid[p]=id;
+      this.positions[id]=this.initial[id]=p;
+    }
+    this.delta=[1,w,-1,-w];
+    this.log=new Uint8Array(256);
+    this.t=this.size=this.horizontal=this.turns=0;
+  }
+  at(p) {return [this.origin[0]+p%this.w,this.origin[1]+Math.floor(p/this.w)];}
+  cell(p) {return "("+this.at(p).join(", ")+")";}
+  // Check geometry before indexing, including width-one boards.
+  fault(d) {
+    const p=this.p,w=this.w,dx=this.delta[d];
+    let room;
+    if(d===0) room=w-1-p%w;
+    else if(d===1) room=this.h-1-Math.floor(p/w);
+    else if(d===2) room=p%w;
+    else room=Math.floor(p/w);
+    if(room===0) return 1;
+    if(!this.grid[p+dx]) return 2;
+    if(room<2) return 3;
+    if(this.grid[p+2*dx]) return 4;
+    return 0;
+  }
+  reason(d) {
+    const code=this.fault(d),dx=this.delta[d];
+    if(code===1) return "人物已到边界";
+    if(code===2) return this.cell(this.p+dx)+" 没有箱子";
+    if(code===3) return "箱子前方越界";
+    if(code===4) return this.cell(this.p+2*dx)+" 被另一只箱子挡住";
+    return "";
+  }
+  forward() {
+    const d=this.log[this.t],dx=this.delta[d],b=this.p+dx,id=this.grid[b];
+    this.grid[b]=0; this.grid[b+dx]=id;
+    this.positions[id]=b+dx; this.pushes[id]++;
+    this.p=b;
+    if(d%2===0) this.horizontal++;
+    if(this.t>0 && this.log[this.t-1]!==d) this.turns++;
+    this.t++;
+  }
+  back() {
+    const d=this.log[--this.t],dx=this.delta[d],b=this.p+dx,id=this.grid[b];
+    this.grid[b]=0; this.grid[this.p]=id;
+    this.positions[id]=this.p; this.pushes[id]--;
+    this.p-=dx;
+    if(d%2===0) this.horizontal--;
+    if(this.t>0 && this.log[this.t-1]!==d) this.turns--;
+  }
+  seek(n) {
+    assert(Number.isInteger(n) && n>=0 && n<=this.size,"步数超出路线范围。");
+    while(this.t>n) this.back();
+    while(this.t<n) this.forward();
+  }
+  // The caller checks legality before recording. Preserve the existing tail
+  // until the first genuine divergence.
+  push(d) {
+    if(this.t===this.size || this.log[this.t]!==d) {
+      if(this.t===this.log.length) {
+        const expanded=new Uint8Array(Math.min(limit.steps,this.log.length*2));
+        expanded.set(this.log); this.log=expanded;
+      }
+      this.log[this.t]=d; this.size=this.t+1;
+    }
+    this.forward();
+  }
+  layout(current=false) {
+    const positions=current?this.positions:this.initial;
+    const boxes=this.labels.slice(1).map((label,k)=>[positions[k+1],label]);
+    return {w:this.w,h:this.h,origin:this.origin,start:current?this.p:this.start,boxes};
+  }
+  route() {return encode(this.log.subarray(0,this.size));}
+  save() {return {version:1,...this.layout(),route:this.route(),step:this.t};}
+  static load(spec) {
+    const g=new Game(spec);
+    const route=parseRoute(spec.route??"");
+    for(const d of route) {
+      if(g.fault(d)) throw Error("第 "+(g.t+1)+" 步向"+chinese[d]+"推失败，"+g.reason(d)+"。");
+      g.push(d);
+    }
+    g.seek(spec.step??0);
+    return g;
+  }
+}
+
+// Each push strictly increases sum(|box|²)-|player|², so a board state
+// cannot recur on a path. Iterative DFS avoids a recursion limit.
+async function longest(spec,maxDepth,active,report) {
+  const g=new Game(spec), cap=limit.nodes;
+  const parent=new Int32Array(cap), dir=new Uint8Array(cap), next=new Uint8Array(cap);
+  let node=0, visited=1, best=0, length=0, complete=true;
+  for(;;) {
+    if(next[node]===4) {
+      if(node===0) break;
+      g.back(); node=parent[node];
+      continue;
+    }
+    const d=next[node]++;
+    if(g.fault(d)) continue;
+    if(visited===cap || g.t===maxDepth) {complete=false; break;}
+    g.push(d);
+    dir[visited]=d; parent[visited]=node; node=visited++;
+    if(g.t>length){best=node;length=g.t;}
+    if(visited%8192===0) {
+      report(visited);
+      await new Promise(resolve=>setTimeout(resolve,0));
+      if(!active()) return null;
+    }
+  }
+  const steps=new Uint8Array(length);
+  for(let j=length-1;j>=0;j--) {steps[j]=dir[best];best=parent[best];}
+  return {steps,complete,visited};
+}
+
+// Coordinates in each stamp start at its lower-left cell. The footprint includes
+// the room needed by the route, not just the initial bounding box of the crates.
+function makePattern(kind,n,gap,space,spacing) {
+  const paired=["pair","scan","bank"].includes(kind);
+  const demo=kind==="pair"||kind==="scan";
+  const valid=v=>Number.isInteger(v)&&v>0&&v<=limit.side;
+  assert(valid(n),"数量须为 1 至 "+limit.side+" 的整数。");
+  if(paired)assert(valid(gap)&&gap%4===0,"上下排行差须为正的 4 的倍数。");
+  if(demo)assert(valid(space)&&space%2===0&&space>=4,"中心到内组须为至少 4 列的偶数。");
+  if(!paired)assert(valid(spacing),"间距须为正整数。");
+  const boxes=[], moves=[];
+  let w,h,person=null,pos;
+  function setSize(width,height){
+    assert(width<=limit.side&&height<=limit.side,"功能组为 "+width+" × "+height+"，单边须在 "+limit.side+" 格以内。");
+    w=width;h=height;
+  }
+  function put(x,y,label){boxes.push([x,y,label]);}
+  function start(x,y){person=pos=[x,y];}
+  function go(x,y){
+    const dx=x-pos[0],dy=y-pos[1];
+    if(dx||dy)moves.push([dx>0?0:dx<0?2:dy>0?1:3,Math.abs(dx)+Math.abs(dy)]);
+    pos=[x,y];
+  }
+  const lower=kind==="scan"?8:4, upper=lower+gap;
+  const stations=[];
+  function station(x,side){
+    stations.push([x,side]);
+    put(x,lower,"D");
+    put(x+2*side,upper,"U");
+    for(let y=lower-3;y<=upper+1;y+=4){
+      const turn=y===lower-3||y===upper+1;
+      put(x+side*(turn?1:3),y,"◇");
+    }
+  }
+  function pairedBanks(mid){
+    for(let j=0;j<n;j++){
+      const dx=space+4*j;
+      station(mid+dx,1);
+      station(mid-dx,-1);
+    }
+  }
+  function detours(lane,cap){
+    for(const [x,s] of stations){
+      go(x,lane);go(x,cap);go(x+2*s,cap);go(x+2*s,lane);
+    }
+  }
+  function turnaround(t,y){
+    put(t,y+1,"□");put(t-1,y+2,"□");put(t-2,y+1,"□");
+  }
+  if(kind==="pair"){
+    const mid=space+4*(n-1)+3;
+    setSize(2*mid+1,upper+5);
+    pairedBanks(mid);
+    start(mid,lower-1);
+    put(mid,lower,"V");
+    for(const [lane,cap] of [[lower-1,upper+1],[upper+3,lower-3]]){
+      put(mid+1,lane,"K");
+      go(mid,lane);detours(lane,cap);go(mid,lane);
+    }
+  }else if(kind==="scan"){
+    const mid=16+4*(n-1)+space, bottom=2,top=upper+7;
+    setSize(mid+space+4*(n-1)+4,top+2);
+    pairedBanks(mid);
+    start(mid-2,bottom);
+    put(mid-2,bottom+1,"V");
+    const lanes=[];
+    for(let y=lower-1;y<=upper+3;y+=4){
+      lanes.push(y);put(mid-3,y,"K");
+    }
+    for(const [X,t,end,sign] of [[mid-2,3,top,1],[mid,11,bottom,-1]]){
+      for(const y of sign===1?lanes:lanes.slice().reverse()){
+        turnaround(t,y);
+        go(X,y);go(t,y);go(t,y+2);go(t-2,y+2);go(t-2,y);
+        if(sign===1 && y===lower-1)detours(y,upper+1);
+        if(sign===1 && y===upper+3)detours(y,lower-3);
+        go(X,y);
+      }
+      put(X+1,end,"□");
+      put(X+2,end-sign,"V");
+      go(X,end);go(X+2,end);
+    }
+  }else if(kind==="idle"){
+    assert(spacing>=4,"相邻闲置通道须至少间隔 4 行。");
+    setSize(4,6+(n-1)*spacing);
+    start(2,0);put(2,1,"V");
+    for(let j=0;j<n;j++){
+      const y=3+j*spacing;
+      put(1,y-1,"□");put(1,y,"K");put(2,y+1,"V");
+      go(2,y-1);go(1,y-1);go(1,y);go(2,y);go(2,y+1);
+    }
+  }else if(kind==="bank"){
+    setSize(n*4,upper+5);
+    for(let j=0;j<n;j++)station(4*j,1);
+  }else if(kind==="turn"){
+    assert(spacing>=4,"相邻掉头组须至少间隔 4 行。");
+    setSize(4,5+(n-1)*spacing);
+    for(let j=0;j<n;j++)turnaround(3,1+j*spacing);
+  }else{
+    const vertical=kind==="K",len=1+(n-1)*spacing;
+    setSize(vertical?1:len,vertical?len:1);
+    for(let j=0;j<n;j++)put(vertical?0:j*spacing,vertical?j*spacing:0,kind);
+  }
+  return {w,h,boxes,person,moves};
+}
+function orientPattern(pattern,flipX,flipY,withPlayer) {
+  const {w,h}=pattern;
+  const xAt=x=>flipX?w-1-x:x, yAt=y=>flipY?h-1-y:y;
+  const boxes=flipX||flipY?pattern.boxes.map(([x,y,label])=>[xAt(x),yAt(y),label]):pattern.boxes;
+  let person=null, route="";
+  if(withPlayer && pattern.person){
+    person=[xAt(pattern.person[0]),yAt(pattern.person[1])];
+    route=pattern.moves.map(([d,length])=>{
+      const reflect=d%2?flipY:flipX;
+      return letters[reflect?(d+2)%4:d]+length;
+    }).join(" ");
+  }
+  return {w,h,boxes,person,route};
+}
+
+const layoutNames={turn:"左端掉头",center:"中央换箱",edge:"中央换箱 · 上下贴边"};
+
+// Dimensions here are for the construction itself. A larger empty board
+// can contain this rectangle without changing a single push.
+function regularSize(tiles,rows,rounds,gap,mode){
+  assert([tiles,rows,rounds,gap].every(v=>Number.isSafeInteger(v)&&v>0),"参数须为正整数。");
+  assert(gap>=8&&gap%4===0,"多排构造的初始行差须为 8、12、16 等 4 的倍数。");
+  assert(["turn","center","edge"].includes(mode),"请选择换向方式。");
+  const edge=mode==="edge";
+  assert(!edge||rows%2===0,"上下贴边请选择偶数排，让首尾两排都在第一组更新。");
+  assert(tiles>=2*rounds,"右侧组数至少是轮数的两倍，才能给边缘留出余量。");
+  assert(rows>=2*rounds+1,"主箱排数至少为 2 × 轮数 + 1，使每轮两组都有任务。");
+  const center=mode!=="turn", extra=Number(center);
+  const left=center?4*tiles+6:16*rounds+4*tiles;
+  const mid=left+4*rounds+2, right=2*mid-left, base=left+2+extra;
+  const w=right+4*tiles+2*extra, h=(edge?9:20)+gap*(rows-1);
+  assert(Number.isSafeInteger(w)&&Number.isSafeInteger(h),"构造尺寸超出精确整数范围。");
+  const firstLane=edge?3:7, lastLane=edge?h-2:h-9;
+  return {tiles,rows,rounds,gap,mode,center,edge,extra,left,mid,right,base,w,h,firstLane,lastLane};
+}
+
+// On each parity of round index the summand is quadratic. Newton forward
+// differences sum it exactly, using at most three samples per parity.
+function sumRoundCosts(rounds,cost){
+  let sum=0n;
+  for(let first=1n;first<=2n&&first<=rounds;first++){
+    const n=(rounds-first)/2n+1n;
+    const a=cost(first);
+    sum+=a*n;
+    if(n<2n)continue;
+    const b=cost(first+2n);
+    sum+=(b-a)*n*(n-1n)/2n;
+    if(n>=3n)sum+=(cost(first+4n)-2n*b+a)*n*(n-1n)*(n-2n)/6n;
+  }
+  return sum;
+}
+function countRegular(layout){
+  const {center}=layout;
+  const [B,k,R,D,A,H,delta]=[layout.tiles,layout.rows,layout.rounds,layout.gap,
+    layout.base,layout.h,layout.right-layout.left].map(BigInt);
+  const scans=4n*R, lanes=layout.edge?(H-1n)/4n:(H-12n)/4n;
+  const laneCost=center?2n*scans:scans*(2n*A+2n)-2n*scans*(scans-1n);
+  // Edge mode: after the first up/down scan the top turn drops two rows.
+  // Only the first up-scan services the very top lane.
+  const idle=layout.edge?scans*(H-1n)-2n*(scans-2n)+(lanes-1n)*laneCost+2n:
+    scans*(H-3n)+lanes*laneCost;
+  const detours=sumRoundCosts(R,r=>{
+    const edges=k+1n-2n*r;
+    const odd=(edges+r%2n)/2n;
+    let total=0n;
+    for(const even of [0n,1n]){
+      const g=2n*r-2n+even,n=B-g,c=even?edges-odd:odd;
+      // Each odd/even adjacency shrinks an even pair's gap by 4.
+      const gapSum=D*c-even*4n*(edges-1n);
+      const across=4n*n*(delta+4n*B)+(center?16n+8n*g+16n*B:0n);
+      total+=across*c+4n*(2n*n+(center?1n:0n))*(gapSum+4n*c);
+    }
+    return total;
+  });
+  return {total:idle+detours,idle,detours,updates:R*(k-R)};
+}
+function squareLayout(side,gap,mode){
+  assert(Number.isSafeInteger(side)&&side>=1&&side<=100000000,"边长须为 1 至 100,000,000 的整数。");
+  assert(Number.isSafeInteger(gap)&&gap>=8&&gap%4===0,"行差须为至少 8 的 4 的倍数。");
+  const rows=1+Math.floor((side-20)/gap);
+  // Choose the same number of rounds for both modes, filling the remaining
+  // width with complete tiles. Leave roughly one third of the ranks internal.
+  const rounds=Math.min(Math.floor(rows/3),Math.floor((side-4)/40));
+  assert(rounds>=1,"按这个行差，棋盘不足以容纳一轮完整构造。");
+  const tiles=Math.floor((side-(mode==="center"?8*rounds+12:24*rounds+4))/8);
+  const spec=regularSize(tiles,rows,rounds,gap,mode);
+  assert(spec.w<=side&&spec.h<=side,"构造超出指定棋盘。");
+  return spec;
+}
+
+// Independent linear-time check using changes in the squared-coordinate
+// potential of crates minus that of the player, divided by two.
+async function checkRounds(layout,progress){
+  const {rows,rounds,gap,extra,tiles,left,right,mid,base,center,w,h}=layout;
+  const lanes=BigInt((h-12)/4);
+  assert(left-4*(tiles+extra)+1>=0 && right+4*tiles<=w,"箱阵越界。");
+  assert(base-(center?2:1)>left && base+8*rounds+1<=right,"扫描区越界。");
+  assert(8+gap*(rows-1)+3<=h-9 && gap>=8 && gap%4===0,"通道高度不合法。");
+  assert((right-mid)%4===2,"主箱的初始列余数不匹配。");
+  let travel=0n,main=0n,helpers=0n;
+  for(let r=1;r<=rounds;r++){
+    const low=r,high=rows-r;
+    for(const parity of [1,0]){
+      const g=2*r-1-parity, X=base+4*g;
+      const first=low+(low%2!==parity?1:0);
+      const last=high-(high%2!==parity?1:0);
+      const pairs=(last-first)/2+1;
+      const start=right-mid+2*g;
+      assert(pairs>0 && tiles-g>0 && start%4===2*parity,"配对与箱阵起点不匹配。");
+      // The two outward pushes of each auxiliary crate change its distance
+      // from start+4j+1 to start+4j+3. Each site uses two such crates.
+      const lo=BigInt(tiles+extra-g),ro=BigInt(tiles-g);
+      const siteSum=BigInt(start)*(lo+ro)+2n*(lo*lo+ro*ro);
+      helpers+=4n*BigInt(pairs)*siteSum;
+      const boundary=(first===low?1:0)+(last===high?1:0);
+      const spans=parity?pairs*gap:pairs*(gap-8)+4*boundary;
+      main+=4n*(lo+ro)*BigInt(spans+4*pairs);
+      for(let pass=0;pass<2;pass++){
+        const col=X+2*pass;
+        const active=pass?0n:2n*BigInt(pairs);
+        travel+=BigInt(h-3);
+        if(center){
+          // Idle swap: horizontal potential +2. Active lane: K travels
+          // from col-1 to col+1 in coordinates relative to mid.
+          travel+=2n*(lanes-active)+2n*BigInt(col-mid)*active;
+        }else{
+          const t=3+4*(2*g+pass);
+          assert(t<left-4*tiles+1,"掉头区与箱阵重叠。");
+          // K shifts two to the right and the three turn crates shift
+          // up, left and down two cells each.
+          travel+=lanes*BigInt(2*col-2*t+8);
+        }
+      }
+    }
+    if(progress && r%8192===0){
+      if(!progress(r))return null;
+      await new Promise(resolve=>setTimeout(resolve,0));
+    }
+  }
+  const total=travel+main+helpers;
+  assert(total===countRegular(layout).total,"两种计数不一致。");
+  return {total,travel,main,helpers};
+}
+
+// A fixed pitch in each band. Each odd/even batch loses two columns
+// at either end of the usable part of each bank, changing its starting phase.
+const rowNames="123456789ABCDEFGHIJLMNOPQRSTUWXYZ".repeat(2);
+function regularBoard(tiles=6,rows=6,rounds=2,gap=16,mode="turn",square=0,helperMode="band") {
+  assert(["band","used","full"].includes(helperMode),"掉头辅助箱模式无效。");
+  const layout=regularSize(tiles,rows,rounds,gap,mode);
+  const {left,mid,right,base,center,extra,edge,firstLane,lastLane}=layout;
+  assert(!edge||!square,"上下贴边请选择「贴合构造」。");
+  const w=square||layout.w, h=square||layout.h;
+  dimensions(w,h);
+  assert(w>=layout.w&&h>=layout.h,"构造超出指定棋盘。");
+  const count=countRegular(layout);
+  assert(count.total<=limit.steps,"路线超过 200 万步，请减少组数、排数或轮数。");
+  const bottom=edge?1:2,top=layout.h-(edge?2:3),lanes=[];
+  for(let y=firstLane;y<=lastLane;y+=4)lanes.push(y);
+  const heights=Array.from({length:rows},(_,j)=>lanes[0]+1+gap*j);
+  // With lanes l-1 and u+3, a completed pair reaches l-4 and u+4.
+  const lowY=lanes[0]-3,highY=lanes.at(-1)+1,contacts=[];
+  const boxes=[],steps=[],marks=[],batches=[];
+  const helperAt=new Map(),usedHelpers=new Set();
+  function put(x,y,label){
+    assert(x>=0&&x<w&&y>=0&&y<h,"箱位超出棋盘。");
+    boxes.push([x+w*y,label]);
+    if(label==="◇")helperAt.set(x+w*y,x+w*y);
+  }
+  function bankRow(y,phase,label){
+    for(let b=phase;b<4*tiles;b+=4){
+      put(left-b,y,label);put(right+b,y,label);
+    }
+    if(center)put(left-4*tiles-phase,y,label);
+  }
+  heights.forEach((z,j)=>bankRow(z,2*(j%2),rowNames[j]));
+  // The two K lanes are l-1 and u+3. The two diamond rows are l-3 and u+1.
+  const firstHelper=helperMode==="band"?firstLane-2:1;
+  const lastHelper=helperMode==="band"?lastLane-2:layout.h-1;
+  for(let y=firstHelper;y<=lastHelper;y+=4){
+    const below=heights.filter(z=>z<y).length;
+    bankRow(y,1+2*(below%2),"◇");
+  }
+  for(const y of lanes)put(base-1,y,"K");
+  put(base,bottom+1,"V");
+  let x=base,y=bottom,t=0;
+  const start=x+w*y;
+  function go(a,b){
+    const dx=a-x,dy=b-y;
+    if(!dx&&!dy)return;
+    assert(!dx||!dy,"路线含斜向移动。");
+    const length=Math.abs(dx)+Math.abs(dy);
+    t+=length;
+    assert(t<=limit.steps,"路线超过 200 万步，请减少组数、排数或轮数。");
+    steps.push((dx>0?"R":dx<0?"L":dy>0?"U":"D")+length);
+    x=a;y=b;
+  }
+  function mark(title,note){marks.push({t,title,note});}
+  mark("初始摆放",edge?
+    "这条路线改了上下两端的换列位置。第一组完成后，首尾两排贴住棋盘边界。":center?
+    "中央放扫描和换箱用的箱子。蓝框内先去左侧，最后从左侧送回 K，所以左侧比右侧多一组。字母始终跟着原箱。":
+    "从左往右依次是掉头区、左箱阵、扫描区、右箱阵。主箱按初始高度从下往上编号。");
+  for(let g=0;g<rounds*2;g++){
+    const round=1+Math.floor(g/2),tasks=new Map(), pairs=[];
+    const batch={t,g,round,pairs,before:heights.slice(),inFlight:[]};
+    batches.push(batch);
+    for(let i=round;i<rows+1-round;i++){
+      if(i%2===g%2)continue;
+      const l=heights[i-1],u=heights[i];
+      pairs.push(i);
+      tasks.set(l-1,{i,l,u,cap:u+1,second:false});
+      tasks.set(u+3,{i,l,u,cap:l-3,second:true});
+      heights[i-1]-=4;heights[i]+=4;
+    }
+    batch.after=heights.slice();
+    const sites=[];
+    for(let b=2*g;b<4*tiles-2*g;b+=4){
+      const pair=[[right+b,1],[left-b,-1]];
+      sites.push(...(center?pair.reverse():pair));
+    }
+    if(center)sites.push([left-4*tiles+2*g,-1]);
+    for(const up of [true,false]){
+      const sweep=2*g+(up?0:1), X=base+2*sweep,turn=3+4*sweep;
+      const end=up?top-(edge&&g?2:0):bottom, sign=up?1:-1;
+      // At the first top turn K is already at X+1. Later turns sit
+      // two rows below that lane to keep the first horizontal trip clear.
+      if(!edge||sweep)put(X+1,end,"□");
+      put(X+2,end-sign,"V");
+      for(const lane of up?lanes:lanes.slice().reverse()){
+        if(edge&&sweep&&lane===top)continue;
+        const first=g===0&&up&&lane===lanes[0];
+        const task=up?tasks.get(lane):null;
+        if(center && !task){
+          // The current horizontal and vertical roles are exchanged locally.
+          put(X-1,lane-sign,"□");put(X,lane+sign,"V");
+          go(X,lane-sign);
+          const show=g===0&&lane===11;
+          if(show)mark(up?"第 11 行 · 换箱前":"第 11 行 · 再次换箱",
+            (up?"左、上、右、上":"左、下、右、下")+"四步经过闲置行。第 "+(X-1)+" 列是旧横推箱，第 "+X+" 列是竖推箱。");
+          go(X-1,lane-sign);go(X-1,lane);go(X,lane);
+          if(show)mark("第 11 行 · 新 K 就位",
+            "刚才的竖推箱已到第 "+(X+1)+" 列，接任横推箱。它仍标 V。下一步接着推预放的另一只 V。");
+          go(X,lane+sign);
+          continue;
+        }
+        go(X,lane);
+        if(first)mark("第 "+lane+" 行接 K",center?
+          "先把 K 左推到左箱阵，再靠两排主箱和 ◇ 完成第一次掉头。":
+          "V 已停在人物正上方。左边是这条通道自己的 K。先向左推 K 到掉头区。");
+        if(!center&&g===0&&up&&lane===11)mark("闲置的第 11 行","这一行没有箱排任务。仍去左端掉头，再向右送回 K，这样下次扫描才能接上。");
+        if(!up&&g===0&&lane===7)mark("再次接第 7 行的 K","扫描列向右移了两格。同一只 K 上次停在人物右边，这次恰好在左边。");
+        if(!center){
+          put(turn,lane+1,"□");put(turn-1,lane+2,"□");put(turn-2,lane+1,"□");
+          go(turn,lane);
+          if(first)mark("左端掉头","K 停在第 2 列。连续推三只 □，上 2、左 2、下 2，人就能站到 K 的左侧。");
+          go(turn,lane+2);go(turn-2,lane+2);go(turn-2,lane);
+        }
+        if(task){
+          const {i,l,u,cap,second}=task;
+          const label="第 "+i+"、"+(i+1)+" 排";
+          for(const [j,[anchor,side]] of sites.entries()){
+            go(anchor,lane);
+            if(!j&&!second){
+              batch.inFlight[i-1]={from:t,until:Infinity};
+              batch.inFlight[i]={from:t,until:Infinity};
+            }
+            if(!j){
+              const details=second?
+                "从第 "+lane+" 行向下推 "+rowNames[i-1]+"，横推 ◇ 两格，再向上推 "+rowNames[i]+"。两趟合计各向外移动四行。":
+                (l===u?"两排同高，列错开两格。":"")+"从第 "+lane+" 行向上推 "+rowNames[i-1]+"，横推 ◇ 两格，再向下推 "+rowNames[i]+"。从"+(center?"左":"右")+"侧开始，交替向外做。";
+              mark(label+(second?" · 镜像趟":" · 第一趟"),details);
+            }
+            go(anchor,cap);
+            const p=anchor+side+w*cap,home=helperAt.get(p);
+            assert(home!==undefined&&!helperAt.has(p+2*side),"掉头位置的辅助箱与构造不符。");
+            usedHelpers.add(home);helperAt.delete(p);helperAt.set(p+2*side,home);
+            if(second&&j===sites.length-1)batch.inFlight[i-1].until=t;
+            const last=round===1&&second&&j===sites.length-1;
+            if(last&&i===1){
+              contacts[0]=t;
+              mark("第 1 排降至第 "+lowY+" 行",edge?
+                "第 1 排贴住第 0 行。向下推会出界，向上推需要人站在棋盘外。":
+                "再按原法配对，需要第 "+(lowY-1)+" 行的横推通道 K。现有通道最低在第 "+lanes[0]+" 行。");
+            }
+            if(first&&!j)mark("第一次横推 ◇","第 1 排的这只箱子已到第 "+(u+2)+" 行。向"+(center?"左":"右")+"推 ◇ 两格，人正好站到第 2 排的箱子上方。");
+            go(anchor+2*side,cap);go(anchor+2*side,lane);
+            if(second&&j===sites.length-1)batch.inFlight[i].until=t;
+            if(last&&i===rows-1){
+              contacts[1]=t;
+              mark("第 "+rows+" 排升至第 "+highY+" 行",edge?
+                "第 "+rows+" 排已贴住棋盘上边界。两排都无法再竖推。":
+                "再按原法配对，需要第 "+(highY+3)+" 行的横推通道 K。现有通道最高在第 "+lanes.at(-1)+" 行。");
+            }
+          }
+          go(X,lane);
+          if(second){
+            mark(label+" · 更新完成","本组使用的列中，第 "+i+" 排从 "+l+" 降到 "+(l-4)+"，第 "+(i+1)+" 排从 "+u+" 升到 "+(u+4)+"。");
+          }else if(first){
+            mark("第一趟完成","第 1 排在 "+(u+2)+"，第 2 排在 "+(l-2)+"，暂时交换了上下位置。K 停在第 "+(X+1)+" 列。镜像趟从第 "+(u+3)+" 行开始。");
+          }
+        }else go(X,lane);
+      }
+      go(X,end);go(X+2,end);
+      if(up){
+        batch.down=t;
+        mark("换列下扫","向右换到第 "+(X+2)+" 列。"+(center?"下扫在中央逐行换箱。":"下扫只接送 K，给下一次上扫做准备。"));
+      }
+    }
+    batch.end=t;
+    if(g%2===0)mark("换搭档","奇数组完成。下组改用偶数编号的相邻对。蓝框内外两端各收两列，起推列也随之错开两格。");
+    else {
+      const finished="第 "+round+" 轮完成";
+      const summary="第 "+round+" 排净降四行，第 "+(rows+1-round)+" 排净升四行，中间各排回到原高度。";
+      mark(finished,summary+(g===2*rounds-1?"示范到此结束。":"下一轮把端点各向内换一排。"));
+    }
+  }
+  assert(BigInt(t)===count.total,"逐段计步与精确公式不一致。");
+  const kept=helperMode==="used"?boxes.filter(([p,label])=>label!=="◇"||usedHelpers.has(p)):boxes;
+  const helperRows=[];
+  kept.forEach(([p,label],i)=>{
+    if(label!=="◇")return;
+    const y=Math.floor(p/w),bank=p%w<mid?0:1;
+    (helperRows[y]??=[[],[]])[bank].push(i+1);
+  });
+  for(const banks of helperRows)if(banks)for(const ids of banks)
+    ids.sort((a,b)=>Math.abs(kept[a-1][0]%w-mid)-Math.abs(kept[b-1][0]%w-mid));
+  return {w,h,origin:[0,0],start,boxes:kept,route:steps.join(" "),
+    name:w+" × "+h+" · "+layoutNames[mode],
+    guide:{...layout,batches,marks,lanes,square,contacts,lowY,highY,helperMode,helperRows,
+      usedHelpers:usedHelpers.size}};
+}
+
+// A necessary condition for some future whole-bank pass of this phase.
+// Success is only a possibility. Even the smallest bank of the same
+// phase needs distinct diamonds in order at these nested turning sites.
+function turnSupply(game,spec,g,phase,y){
+  const banks=spec.helperRows[y];
+  if(!banks)return "第 "+y+" 行没有 ◇";
+  let last=spec.tiles-1;
+  if(last%2!==phase)last--;
+  if(last<g)return "这一列相位已没有完整的四列单元";
+  for(let side=0;side<2;side++){
+    const ids=banks[side], n=spec.tiles-last+(side?0:spec.extra);
+    let j=0;
+    for(let s=0;s<n;s++){
+      const want=spec.right-spec.mid+2*last+1+4*s;
+      let ok=false;
+      while(j<ids.length){
+        const d=Math.abs(game.positions[ids[j++]]%game.w-spec.mid);
+        // Allow blockers ahead to move as far out as the wall permits.
+        // Reserving just one cell per blocker deliberately overestimates
+        // room, so a temporary obstruction cannot prove permanent failure.
+        const maxEnd=(side?game.w-1-spec.mid:spec.mid)-(ids.length-j);
+        if(d>want)break;
+        if(maxEnd>=want+2){ok=true;break;}
+      }
+      if(!ok)return "第 "+y+" 行"+(side?"右":"左")+"侧的 ◇ 无法补齐掉头位置并向外推两格";
+    }
+  }
+  return "";
+}
+
+// Horizontal trimming belongs to the bank construction. Row retirement
+// is independent of the list of scheduled pairs and the replay end time.
+function bankRows(game,spec,g,paired){
+  const {rows,tiles,extra,lanes}=spec;
+  const info=[];
+  for(let r=0;r<rows;r++){
+    const first=Math.ceil((2*g-2*(r%2))/4);
+    const begin=1+r*(2*tiles+extra)+2*first,end=begin+2*(tiles-g)+extra;
+    let min=Infinity,max=-Infinity;
+    for(let id=begin;id<end;id++){
+      const y=Math.floor(game.positions[id]/game.w);
+      min=Math.min(min,y);max=Math.max(max,y);
+    }
+    const flight=spec.batches[g].inFlight[r];
+    const busy=flight&&game.t>=flight.from&&game.t<flight.until;
+    let reason="",asLower="",asUpper="";
+    if(min===max){
+      // In move=push a player starting off a boundary can never step onto
+      // it: the box being pushed would have to go beyond the board.
+      if(min===0||min===game.h-1)reason="贴住棋盘边界";
+      // Joint heights at rest are multiples of four. Keep split ranks and
+      // ranks temporarily exchanged at l-2,u+2 during the first pass.
+      // Either role requires l<=z<=u and lanes at l-1 and u+3.
+      else if(paired&&!busy&&min%4===0){
+        const block=(lane,phase,y)=>[turnSupply(game,spec,g,phase,y),
+          lane<lanes[0]||lane>lanes.at(-1)?"第 "+lane+" 行没有 K 通道":""].filter(Boolean).join("，");
+        asLower=block(min-1,r%2,min-3);
+        asUpper=block(min+3,1-r%2,min+1);
+        if(asLower&&asUpper)reason="作下排时"+asLower+"；作上排时"+asUpper;
+      }
+    }
+    info.push({min,max,reason,asLower,asUpper,begin,end});
+  }
+  const live=info.filter(row=>!row.reason);
+  // Relative rank order is restored after the mirror pass. The lowest
+  // survivor can only be a lower partner and the highest only an upper.
+  while(paired&&live.length){
+    if(live[0].asLower){const row=live.shift();row.reason="下方已无搭档，作下排时"+row.asLower;}
+    else if(live.at(-1).asUpper){const row=live.pop();row.reason="上方已无搭档，作上排时"+row.asUpper;}
+    else break;
+  }
+  if(paired&&live.length===1&&live[0].min===live[0].max&&live[0].min%4===0){
+    live[0].reason="没有能配对的另一排";
+    live.length=0;
+  }
+  return {info,lowY:Math.min(...live.map(r=>r.min)),highY:Math.max(...live.map(r=>r.max))};
+}
+
+// Sufficient witnesses only. A failed candidate never removes a rank.
+// A move after the last frame also witnesses mobility from earlier frames:
+// follow the stored suffix, then that move sequence.
+function terminalMoves(game,spec){
+  const stop=game.t;
+  game.seek(game.size);
+  let start,info;
+  try{
+    start=game.layout(true);
+    info=bankRows(game,spec,spec.batches.at(-1).g,false).info;
+  }finally{game.seek(stop);}
+  const probe=new Game(start),[px,py]=probe.at(probe.p);
+  function check(legs,id){
+    probe.seek(0);
+    for(const [d,n] of legs){
+      if(n<1)return null;
+      for(let i=0;i<n;i++){
+        if(probe.fault(d))return null;
+        probe.push(d);
+      }
+    }
+    const last=probe.grid[probe.p+probe.delta[probe.log[probe.t-1]]];
+    if(last!==id||probe.initial[id]===probe.positions[id])return null;
+    return {route:encode(probe.log.subarray(0,probe.t)),n:probe.t,id,
+      from:probe.at(probe.initial[id]),to:probe.at(probe.positions[id])};
+  }
+  return info.map((row,r)=>{
+    if(row.reason)return null;
+    const v=info[1].min,t=info[2].min;
+    for(let id=row.begin;id<row.end;id++){
+      const [x,y]=probe.at(probe.initial[id]);
+      if(x>=px){
+        // Narrow left-turn banks may need a crossing to the right bank.
+        if(r===0&&spec.mode==="turn"){
+          const a=spec.left-2*spec.batches.at(-1).g;
+          const prefix=[[1,v-1-py],[2,px-a]],suffix=[[3,v-y],[0,2],[3,1]];
+          const cross=check([...prefix,[1,6],[0,x-a-6],[3,4],[0,4],...suffix],id)||
+            check([...prefix,[1,t-v+2],[2,2],[3,t-v-4],[2,2],[3,4],[0,x-a+2],...suffix],id);
+          if(cross)return cross;
+        }
+        continue;
+      }
+      let found=check([[1,y-1-py],[2,px-x],[1,1]],id);
+      if(found)return found;
+      if(r!==0)continue;
+      // Approach the bottom box from above, descending via ranks 2 or 3.
+      for(const side of [1,-1]){
+        const dir=side>0?0:2,finish=[[3,v-y],[2-dir,2],[3,1]];
+        found=check([[1,v-1-py],[2,px-x+2*side],[1,2],[dir,4],...finish],id)||
+          check([[1,v-1-py],[2,px-x-6*side],[1,t-v+2],[2-dir,2],[3,t-v],[2-dir,2],...finish],id)||
+          check([[1,t-1-py],[2,px-x],[1,2],[dir,4],[3,t-v],[2-dir,2],...finish],id);
+        if(found)return found;
+      }
+      if(spec.mode==="turn"&&spec.tiles===2&&spec.gap===8){
+        found=check([[1,13],[2,12],[1,10],[2,2],[3,10],[0,14],[1,12],[2,12],[3,22],[2,2],[3,1]],id);
+        if(found)return found;
+      }
+    }
+    return null;
+  });
+}
+
+const presets=[{"name":"K 换列 · 左端掉头","w":28,"h":21,"origin":[0,0],"start":74,"boxes":[[213,"K"],[227,"□"],[254,"□"],[225,"□"],[235,"□"],[262,"□"],[233,"□"],[325,"K"],[339,"□"],[366,"□"],[337,"□"],[347,"□"],[374,"□"],[345,"□"],[437,"K"],[451,"□"],[478,"□"],[449,"□"],[459,"□"],[486,"□"],[457,"□"],[248,"D"],[362,"U"],[165,"◇"],[279,"◇"],[389,"◇"],[240,"D"],[350,"U"],[155,"◇"],[265,"◇"],[379,"◇"],[102,"V"],[551,"□"],[524,"V"],[77,"□"],[106,"V"]],"route":"U5 L15 U2 L2 D2 R23 U6 R2 D6 L10 U6 L2 D6 R4 U4 L15 U2 L2 D2 R17 U4 L15 U2 L2 D2 R23 D10 R2 U10 L10 D10 L2 U10 R4 U4 R2 D4 L9 U2 L2 D2 R11 D4 L9 U2 L2 D2 R11 D4 L9 U2 L2 D2 R11 D5 R2"},{"name":"100 × 100 · 旧版换箱","w":100,"h":100,"origin":[1,1],"start":138,"boxes":[[141,"$"],[145,"$"],[149,"$"],[153,"$"],[157,"$"],[161,"$"],[165,"$"],[169,"$"],[238,"$"],[242,"$"],[246,"$"],[250,"$"],[254,"$"],[258,"$"],[262,"$"],[266,"$"],[537,"$"],[540,"$"],[541,"$"],[544,"$"],[545,"$"],[548,"$"],[549,"$"],[552,"$"],[553,"$"],[556,"$"],[557,"$"],[560,"$"],[561,"$"],[564,"$"],[565,"$"],[568,"$"],[637,"$"],[738,"$"],[739,"$"],[742,"$"],[743,"$"],[746,"$"],[747,"$"],[750,"$"],[751,"$"],[754,"$"],[755,"$"],[758,"$"],[759,"$"],[762,"$"],[763,"$"],[766,"$"],[767,"$"],[806,"$"],[810,"$"],[814,"$"],[818,"$"],[822,"$"],[826,"$"],[830,"$"],[874,"$"],[878,"$"],[882,"$"],[886,"$"],[890,"$"],[894,"$"],[937,"$"],[940,"$"],[941,"$"],[944,"$"],[948,"$"],[949,"$"],[952,"$"],[953,"$"],[956,"$"],[957,"$"],[960,"$"],[961,"$"],[964,"$"],[965,"$"],[968,"$"],[1037,"$"],[1138,"$"],[1139,"$"],[1142,"$"],[1143,"$"],[1147,"$"],[1150,"$"],[1151,"$"],[1154,"$"],[1155,"$"],[1158,"$"],[1159,"$"],[1162,"$"],[1163,"$"],[1166,"$"],[1167,"$"],[1206,"$"],[1210,"$"],[1214,"$"],[1218,"$"],[1222,"$"],[1226,"$"],[1230,"$"],[1234,"$"],[1270,"$"],[1274,"$"],[1278,"$"],[1282,"$"],[1286,"$"],[1290,"$"],[1294,"$"],[1340,"$"],[1341,"$"],[1344,"$"],[1345,"$"],[1348,"$"],[1349,"$"],[1352,"$"],[1353,"$"],[1356,"$"],[1357,"$"],[1360,"$"],[1361,"$"],[1364,"$"],[1365,"$"],[1368,"$"],[1437,"$"],[1507,"$"],[1511,"$"],[1515,"$"],[1519,"$"],[1523,"$"],[1527,"$"],[1531,"$"],[1535,"$"],[1539,"$"],[1542,"$"],[1543,"$"],[1546,"$"],[1547,"$"],[1550,"$"],[1551,"$"],[1554,"$"],[1555,"$"],[1558,"$"],[1559,"$"],[1562,"$"],[1563,"$"],[1566,"$"],[1567,"$"],[1569,"$"],[1573,"$"],[1577,"$"],[1581,"$"],[1585,"$"],[1589,"$"],[1593,"$"],[1737,"$"],[1740,"$"],[1741,"$"],[1744,"$"],[1745,"$"],[1748,"$"],[1749,"$"],[1752,"$"],[1753,"$"],[1756,"$"],[1757,"$"],[1760,"$"],[1761,"$"],[1764,"$"],[1765,"$"],[1768,"$"],[1837,"$"],[1938,"$"],[1939,"$"],[1942,"$"],[1943,"$"],[1946,"$"],[1947,"$"],[1950,"$"],[1951,"$"],[1954,"$"],[1955,"$"],[1958,"$"],[1959,"$"],[1962,"$"],[1963,"$"],[1966,"$"],[1967,"$"],[2012,"$"],[2016,"$"],[2020,"$"],[2024,"$"],[2080,"$"],[2084,"$"],[2088,"$"],[2137,"$"],[2140,"$"],[2141,"$"],[2144,"$"],[2145,"$"],[2148,"$"],[2149,"$"],[2152,"$"],[2153,"$"],[2156,"$"],[2157,"$"],[2160,"$"],[2164,"$"],[2165,"$"],[2168,"$"],[2237,"$"],[2338,"$"],[2339,"$"],[2342,"$"],[2343,"$"],[2346,"$"],[2347,"$"],[2350,"$"],[2351,"$"],[2354,"$"],[2355,"$"],[2358,"$"],[2359,"$"],[2363,"$"],[2366,"$"],[2367,"$"],[2408,"$"],[2412,"$"],[2416,"$"],[2420,"$"],[2424,"$"],[2428,"$"],[2476,"$"],[2480,"$"],[2484,"$"],[2488,"$"],[2492,"$"],[2537,"$"],[2540,"$"],[2541,"$"],[2544,"$"],[2545,"$"],[2548,"$"],[2549,"$"],[2552,"$"],[2556,"$"],[2557,"$"],[2560,"$"],[2561,"$"],[2564,"$"],[2565,"$"],[2568,"$"],[2637,"$"],[2705,"$"],[2709,"$"],[2713,"$"],[2717,"$"],[2721,"$"],[2725,"$"],[2729,"$"],[2733,"$"],[2738,"$"],[2739,"$"],[2742,"$"],[2743,"$"],[2746,"$"],[2747,"$"],[2750,"$"],[2751,"$"],[2755,"$"],[2758,"$"],[2759,"$"],[2762,"$"],[2763,"$"],[2766,"$"],[2767,"$"],[2771,"$"],[2775,"$"],[2779,"$"],[2783,"$"],[2787,"$"],[2791,"$"],[2795,"$"],[2806,"$"],[2810,"$"],[2814,"$"],[2818,"$"],[2822,"$"],[2826,"$"],[2830,"$"],[2834,"$"],[2870,"$"],[2874,"$"],[2878,"$"],[2882,"$"],[2886,"$"],[2890,"$"],[2894,"$"],[2937,"$"],[2944,"$"],[2945,"$"],[2952,"$"],[2953,"$"],[2956,"$"],[2957,"$"],[2960,"$"],[2961,"$"],[2964,"$"],[2965,"$"],[2968,"$"],[3037,"$"],[3138,"$"],[3143,"$"],[3146,"$"],[3151,"$"],[3154,"$"],[3155,"$"],[3158,"$"],[3159,"$"],[3162,"$"],[3163,"$"],[3166,"$"],[3167,"$"],[3337,"$"],[3340,"$"],[3341,"$"],[3344,"$"],[3345,"$"],[3348,"$"],[3349,"$"],[3352,"$"],[3353,"$"],[3356,"$"],[3357,"$"],[3360,"$"],[3361,"$"],[3364,"$"],[3365,"$"],[3368,"$"],[3437,"$"],[3503,"$"],[3538,"$"],[3539,"$"],[3542,"$"],[3543,"$"],[3546,"$"],[3547,"$"],[3550,"$"],[3551,"$"],[3554,"$"],[3555,"$"],[3558,"$"],[3559,"$"],[3562,"$"],[3563,"$"],[3566,"$"],[3567,"$"],[3597,"$"],[3606,"$"],[3610,"$"],[3614,"$"],[3618,"$"],[3622,"$"],[3626,"$"],[3630,"$"],[3634,"$"],[3670,"$"],[3674,"$"],[3678,"$"],[3682,"$"],[3686,"$"],[3690,"$"],[3694,"$"],[3740,"$"],[3741,"$"],[3748,"$"],[3749,"$"],[3753,"$"],[3756,"$"],[3757,"$"],[3760,"$"],[3761,"$"],[3764,"$"],[3765,"$"],[3768,"$"],[3837,"$"],[3907,"$"],[3911,"$"],[3915,"$"],[3919,"$"],[3923,"$"],[3927,"$"],[3931,"$"],[3935,"$"],[3939,"$"],[3942,"$"],[3947,"$"],[3950,"$"],[3954,"$"],[3955,"$"],[3958,"$"],[3959,"$"],[3962,"$"],[3963,"$"],[3966,"$"],[3967,"$"],[3969,"$"],[3973,"$"],[3977,"$"],[3981,"$"],[3985,"$"],[3989,"$"],[3993,"$"],[4008,"$"],[4012,"$"],[4016,"$"],[4020,"$"],[4024,"$"],[4028,"$"],[4076,"$"],[4080,"$"],[4084,"$"],[4088,"$"],[4092,"$"],[4137,"$"],[4140,"$"],[4141,"$"],[4144,"$"],[4145,"$"],[4148,"$"],[4149,"$"],[4152,"$"],[4153,"$"],[4160,"$"],[4161,"$"],[4168,"$"],[4237,"$"],[4338,"$"],[4339,"$"],[4342,"$"],[4343,"$"],[4346,"$"],[4347,"$"],[4350,"$"],[4351,"$"],[4354,"$"],[4359,"$"],[4362,"$"],[4367,"$"],[4537,"$"],[4540,"$"],[4541,"$"],[4544,"$"],[4545,"$"],[4548,"$"],[4549,"$"],[4552,"$"],[4553,"$"],[4556,"$"],[4557,"$"],[4560,"$"],[4561,"$"],[4564,"$"],[4565,"$"],[4568,"$"],[4637,"$"],[4738,"$"],[4739,"$"],[4742,"$"],[4743,"$"],[4746,"$"],[4747,"$"],[4750,"$"],[4751,"$"],[4754,"$"],[4755,"$"],[4758,"$"],[4759,"$"],[4762,"$"],[4763,"$"],[4766,"$"],[4767,"$"],[4808,"$"],[4812,"$"],[4816,"$"],[4820,"$"],[4824,"$"],[4828,"$"],[4876,"$"],[4880,"$"],[4884,"$"],[4888,"$"],[4892,"$"],[4937,"$"],[4940,"$"],[4941,"$"],[4944,"$"],[4945,"$"],[4948,"$"],[4949,"$"],[4952,"$"],[4956,"$"],[4957,"$"],[4964,"$"],[4965,"$"],[5037,"$"],[5105,"$"],[5109,"$"],[5113,"$"],[5117,"$"],[5121,"$"],[5125,"$"],[5129,"$"],[5133,"$"],[5138,"$"],[5139,"$"],[5142,"$"],[5143,"$"],[5146,"$"],[5147,"$"],[5150,"$"],[5151,"$"],[5155,"$"],[5158,"$"],[5163,"$"],[5166,"$"],[5171,"$"],[5175,"$"],[5179,"$"],[5183,"$"],[5187,"$"],[5191,"$"],[5195,"$"],[5206,"$"],[5210,"$"],[5214,"$"],[5218,"$"],[5222,"$"],[5226,"$"],[5230,"$"],[5234,"$"],[5270,"$"],[5274,"$"],[5278,"$"],[5282,"$"],[5286,"$"],[5290,"$"],[5294,"$"],[5337,"$"],[5344,"$"],[5345,"$"],[5352,"$"],[5353,"$"],[5356,"$"],[5357,"$"],[5360,"$"],[5361,"$"],[5364,"$"],[5365,"$"],[5368,"$"],[5437,"$"],[5538,"$"],[5543,"$"],[5546,"$"],[5551,"$"],[5554,"$"],[5555,"$"],[5558,"$"],[5559,"$"],[5562,"$"],[5563,"$"],[5566,"$"],[5567,"$"],[5737,"$"],[5740,"$"],[5741,"$"],[5744,"$"],[5745,"$"],[5748,"$"],[5749,"$"],[5752,"$"],[5753,"$"],[5756,"$"],[5757,"$"],[5760,"$"],[5761,"$"],[5764,"$"],[5765,"$"],[5768,"$"],[5837,"$"],[5903,"$"],[5938,"$"],[5939,"$"],[5942,"$"],[5943,"$"],[5946,"$"],[5947,"$"],[5950,"$"],[5951,"$"],[5954,"$"],[5955,"$"],[5958,"$"],[5959,"$"],[5962,"$"],[5963,"$"],[5966,"$"],[5967,"$"],[5997,"$"],[6006,"$"],[6010,"$"],[6014,"$"],[6018,"$"],[6022,"$"],[6026,"$"],[6030,"$"],[6034,"$"],[6070,"$"],[6074,"$"],[6078,"$"],[6082,"$"],[6086,"$"],[6090,"$"],[6094,"$"],[6140,"$"],[6141,"$"],[6148,"$"],[6149,"$"],[6153,"$"],[6156,"$"],[6157,"$"],[6160,"$"],[6161,"$"],[6164,"$"],[6165,"$"],[6168,"$"],[6237,"$"],[6307,"$"],[6311,"$"],[6315,"$"],[6319,"$"],[6323,"$"],[6327,"$"],[6331,"$"],[6335,"$"],[6339,"$"],[6342,"$"],[6347,"$"],[6350,"$"],[6354,"$"],[6355,"$"],[6358,"$"],[6359,"$"],[6362,"$"],[6363,"$"],[6366,"$"],[6367,"$"],[6369,"$"],[6373,"$"],[6377,"$"],[6381,"$"],[6385,"$"],[6389,"$"],[6393,"$"],[6408,"$"],[6412,"$"],[6416,"$"],[6420,"$"],[6424,"$"],[6428,"$"],[6476,"$"],[6480,"$"],[6484,"$"],[6488,"$"],[6492,"$"],[6537,"$"],[6540,"$"],[6541,"$"],[6544,"$"],[6545,"$"],[6548,"$"],[6549,"$"],[6552,"$"],[6553,"$"],[6560,"$"],[6561,"$"],[6568,"$"],[6637,"$"],[6738,"$"],[6739,"$"],[6742,"$"],[6743,"$"],[6746,"$"],[6747,"$"],[6750,"$"],[6751,"$"],[6754,"$"],[6759,"$"],[6762,"$"],[6767,"$"],[6937,"$"],[6940,"$"],[6941,"$"],[6944,"$"],[6945,"$"],[6948,"$"],[6949,"$"],[6952,"$"],[6953,"$"],[6956,"$"],[6957,"$"],[6960,"$"],[6961,"$"],[6964,"$"],[6965,"$"],[6968,"$"],[7037,"$"],[7138,"$"],[7139,"$"],[7142,"$"],[7143,"$"],[7146,"$"],[7147,"$"],[7150,"$"],[7151,"$"],[7154,"$"],[7155,"$"],[7158,"$"],[7159,"$"],[7162,"$"],[7163,"$"],[7166,"$"],[7167,"$"],[7337,"$"],[7340,"$"],[7341,"$"],[7344,"$"],[7345,"$"],[7348,"$"],[7349,"$"],[7352,"$"],[7353,"$"],[7356,"$"],[7357,"$"],[7360,"$"],[7361,"$"],[7364,"$"],[7365,"$"],[7368,"$"],[7437,"$"],[7505,"$"],[7509,"$"],[7513,"$"],[7517,"$"],[7521,"$"],[7525,"$"],[7529,"$"],[7533,"$"],[7538,"$"],[7539,"$"],[7542,"$"],[7543,"$"],[7546,"$"],[7547,"$"],[7550,"$"],[7551,"$"],[7554,"$"],[7555,"$"],[7558,"$"],[7559,"$"],[7562,"$"],[7563,"$"],[7566,"$"],[7567,"$"],[7571,"$"],[7575,"$"],[7579,"$"],[7583,"$"],[7587,"$"],[7591,"$"],[7595,"$"],[7606,"$"],[7610,"$"],[7614,"$"],[7618,"$"],[7622,"$"],[7626,"$"],[7630,"$"],[7634,"$"],[7670,"$"],[7674,"$"],[7678,"$"],[7682,"$"],[7686,"$"],[7690,"$"],[7694,"$"],[7737,"$"],[7744,"$"],[7745,"$"],[7752,"$"],[7753,"$"],[7756,"$"],[7757,"$"],[7761,"$"],[7764,"$"],[7765,"$"],[7768,"$"],[7837,"$"],[7938,"$"],[7943,"$"],[7946,"$"],[7951,"$"],[7954,"$"],[7955,"$"],[7958,"$"],[7962,"$"],[7963,"$"],[7966,"$"],[7967,"$"],[8010,"$"],[8014,"$"],[8018,"$"],[8022,"$"],[8082,"$"],[8086,"$"],[8090,"$"],[8137,"$"],[8140,"$"],[8141,"$"],[8144,"$"],[8145,"$"],[8148,"$"],[8149,"$"],[8152,"$"],[8153,"$"],[8156,"$"],[8157,"$"],[8160,"$"],[8161,"$"],[8164,"$"],[8165,"$"],[8237,"$"],[8303,"$"],[8307,"$"],[8311,"$"],[8315,"$"],[8319,"$"],[8323,"$"],[8327,"$"],[8331,"$"],[8338,"$"],[8339,"$"],[8342,"$"],[8343,"$"],[8346,"$"],[8347,"$"],[8350,"$"],[8351,"$"],[8354,"$"],[8355,"$"],[8358,"$"],[8359,"$"],[8362,"$"],[8363,"$"],[8366,"$"],[8373,"$"],[8377,"$"],[8381,"$"],[8385,"$"],[8389,"$"],[8393,"$"],[8397,"$"],[8404,"$"],[8408,"$"],[8412,"$"],[8416,"$"],[8420,"$"],[8424,"$"],[8428,"$"],[8432,"$"],[8472,"$"],[8476,"$"],[8480,"$"],[8484,"$"],[8488,"$"],[8492,"$"],[8496,"$"],[8537,"$"],[8540,"$"],[8541,"$"],[8545,"$"],[8548,"$"],[8549,"$"],[8552,"$"],[8553,"$"],[8556,"$"],[8557,"$"],[8560,"$"],[8561,"$"],[8564,"$"],[8565,"$"],[8568,"$"],[8637,"$"],[8738,"$"],[8739,"$"],[8742,"$"],[8746,"$"],[8747,"$"],[8750,"$"],[8751,"$"],[8754,"$"],[8755,"$"],[8758,"$"],[8759,"$"],[8762,"$"],[8763,"$"],[8766,"$"],[8767,"$"],[8804,"$"],[8808,"$"],[8812,"$"],[8816,"$"],[8820,"$"],[8824,"$"],[8828,"$"],[8876,"$"],[8880,"$"],[8884,"$"],[8888,"$"],[8892,"$"],[8896,"$"],[8937,"$"],[8940,"$"],[8941,"$"],[8944,"$"],[8945,"$"],[8948,"$"],[8949,"$"],[8953,"$"],[8956,"$"],[8957,"$"],[8960,"$"],[8961,"$"],[8964,"$"],[8965,"$"],[8968,"$"],[9037,"$"],[9138,"$"],[9139,"$"],[9142,"$"],[9143,"$"],[9146,"$"],[9147,"$"],[9150,"$"],[9154,"$"],[9155,"$"],[9158,"$"],[9159,"$"],[9162,"$"],[9163,"$"],[9166,"$"],[9167,"$"],[9337,"$"],[9340,"$"],[9341,"$"],[9344,"$"],[9345,"$"],[9348,"$"],[9349,"$"],[9352,"$"],[9353,"$"],[9356,"$"],[9357,"$"],[9360,"$"],[9361,"$"],[9364,"$"],[9365,"$"],[9368,"$"],[9437,"$"],[9538,"$"],[9539,"$"],[9542,"$"],[9543,"$"],[9546,"$"],[9547,"$"],[9550,"$"],[9551,"$"],[9554,"$"],[9555,"$"],[9558,"$"],[9559,"$"],[9562,"$"],[9563,"$"],[9566,"$"],[9567,"$"],[9640,"$"],[9644,"$"],[9648,"$"],[9652,"$"],[9656,"$"],[9660,"$"],[9664,"$"],[9668,"$"],[9739,"$"],[9743,"$"],[9747,"$"],[9751,"$"],[9755,"$"],[9759,"$"],[9763,"$"],[9767,"$"]],"route":"U4 L1 U1 R1 U1 U2 L1 U1 R1 U1 U3 L3 U14 L2 D14 R36 U14 R2 D14 L40 U14 L2 D14 R44 U14 R2 D14 L48 U14 L2 D14 R52 U14 R2 D14 L56 U14 L2 D14 R60 U14 R2 D14 L64 U14 L2 D14 R68 U14 R2 D14 L72 U14 L2 D14 R76 U14 R2 D14 L80 U14 L2 D14 R84 U14 R2 D14 L88 U14 L2 D14 R33 U3 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U3 L3 U14 L2 D14 R36 U14 R2 D14 L40 U14 L2 D14 R44 U14 R2 D14 L48 U14 L2 D14 R52 U14 R2 D14 L56 U14 L2 D14 R60 U14 R2 D14 L64 U14 L2 D14 R68 U14 R2 D14 L72 U14 L2 D14 R76 U14 R2 D14 L80 U14 L2 D14 R84 U14 R2 D14 L88 U14 L2 D14 R33 U3 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U3 L3 U14 L2 D14 R36 U14 R2 D14 L40 U14 L2 D14 R44 U14 R2 D14 L48 U14 L2 D14 R52 U14 R2 D14 L56 U14 L2 D14 R60 U14 R2 D14 L64 U14 L2 D14 R68 U14 R2 D14 L72 U14 L2 D14 R76 U14 R2 D14 L80 U14 L2 D14 R84 U14 R2 D14 L88 U14 L2 D14 R33 U3 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 R2 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D3 L5 D18 L2 U18 R36 D18 R2 U18 L40 D18 L2 U18 R44 D18 R2 U18 L48 D18 L2 U18 R52 D18 R2 U18 L56 D18 L2 U18 R60 D18 R2 U18 L64 D18 L2 U18 R68 D18 R2 U18 L72 D18 L2 U18 R76 D18 R2 U18 L80 D18 L2 U18 R84 D18 R2 U18 L88 D18 L2 U18 R35 D3 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D3 L5 D18 L2 U18 R36 D18 R2 U18 L40 D18 L2 U18 R44 D18 R2 U18 L48 D18 L2 U18 R52 D18 R2 U18 L56 D18 L2 U18 R60 D18 R2 U18 L64 D18 L2 U18 R68 D18 R2 U18 L72 D18 L2 U18 R76 D18 R2 U18 L80 D18 L2 U18 R84 D18 R2 U18 L88 D18 L2 U18 R35 D3 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D3 L5 D18 L2 U18 R36 D18 R2 U18 L40 D18 L2 U18 R44 D18 R2 U18 L48 D18 L2 U18 R52 D18 R2 U18 L56 D18 L2 U18 R60 D18 R2 U18 L64 D18 L2 U18 R68 D18 R2 U18 L72 D18 L2 U18 R76 D18 R2 U18 L80 D18 L2 U18 R84 D18 R2 U18 L88 D18 L2 U18 R35 D3 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D4 R2 U4 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U3 L9 U6 L2 D6 R40 U6 R2 D6 L44 U6 L2 D6 R48 U6 R2 D6 L52 U6 L2 D6 R56 U6 R2 D6 L60 U6 L2 D6 R64 U6 R2 D6 L68 U6 L2 D6 R72 U6 R2 D6 L76 U6 L2 D6 R80 U6 R2 D6 L84 U6 L2 D6 R88 U6 R2 D6 L92 U6 L2 D6 R39 U3 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U3 L9 U6 L2 D6 R40 U6 R2 D6 L44 U6 L2 D6 R48 U6 R2 D6 L52 U6 L2 D6 R56 U6 R2 D6 L60 U6 L2 D6 R64 U6 R2 D6 L68 U6 L2 D6 R72 U6 R2 D6 L76 U6 L2 D6 R80 U6 R2 D6 L84 U6 L2 D6 R88 U6 R2 D6 L92 U6 L2 D6 R39 U3 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U3 L9 U6 L2 D6 R40 U6 R2 D6 L44 U6 L2 D6 R48 U6 R2 D6 L52 U6 L2 D6 R56 U6 R2 D6 L60 U6 L2 D6 R64 U6 R2 D6 L68 U6 L2 D6 R72 U6 R2 D6 L76 U6 L2 D6 R80 U6 R2 D6 L84 U6 L2 D6 R88 U6 R2 D6 L92 U6 L2 D6 R39 U3 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 R2 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D3 L11 D10 L2 U10 R40 D10 R2 U10 L44 D10 L2 U10 R48 D10 R2 U10 L52 D10 L2 U10 R56 D10 R2 U10 L60 D10 L2 U10 R64 D10 R2 U10 L68 D10 L2 U10 R72 D10 R2 U10 L76 D10 L2 U10 R80 D10 R2 U10 L84 D10 L2 U10 R88 D10 R2 U10 L92 D10 L2 U10 R41 D3 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D3 L11 D10 L2 U10 R40 D10 R2 U10 L44 D10 L2 U10 R48 D10 R2 U10 L52 D10 L2 U10 R56 D10 R2 U10 L60 D10 L2 U10 R64 D10 R2 U10 L68 D10 L2 U10 R72 D10 R2 U10 L76 D10 L2 U10 R80 D10 R2 U10 L84 D10 L2 U10 R88 D10 R2 U10 L92 D10 L2 U10 R41 D3 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D3 L11 D10 L2 U10 R40 D10 R2 U10 L44 D10 L2 U10 R48 D10 R2 U10 L52 D10 L2 U10 R56 D10 R2 U10 L60 D10 L2 U10 R64 D10 R2 U10 L68 D10 L2 U10 R72 D10 R2 U10 L76 D10 L2 U10 R80 D10 R2 U10 L84 D10 L2 U10 R88 D10 R2 U10 L92 D10 L2 U10 R41 D3 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D4 R2 U4 L1 U1 R1 U1 U3 L15 U18 L2 D18 R44 U18 R2 D18 L48 U18 L2 D18 R52 U18 R2 D18 L56 U18 L2 D18 R60 U18 R2 D18 L64 U18 L2 D18 R68 U18 R2 D18 L72 U18 L2 D18 R76 U18 R2 D18 L80 U18 L2 D18 R84 U18 R2 D18 L88 U18 L2 D18 R41 U3 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U3 L15 U14 L2 D14 R44 U14 R2 D14 L48 U14 L2 D14 R52 U14 R2 D14 L56 U14 L2 D14 R60 U14 R2 D14 L64 U14 L2 D14 R68 U14 R2 D14 L72 U14 L2 D14 R76 U14 R2 D14 L80 U14 L2 D14 R84 U14 R2 D14 L88 U14 L2 D14 R41 U3 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U3 L15 U14 L2 D14 R44 U14 R2 D14 L48 U14 L2 D14 R52 U14 R2 D14 L56 U14 L2 D14 R60 U14 R2 D14 L64 U14 L2 D14 R68 U14 R2 D14 L72 U14 L2 D14 R76 U14 R2 D14 L80 U14 L2 D14 R84 U14 R2 D14 L88 U14 L2 D14 R41 U3 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 R2 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D3 L17 D18 L2 U18 R44 D18 R2 U18 L48 D18 L2 U18 R52 D18 R2 U18 L56 D18 L2 U18 R60 D18 R2 U18 L64 D18 L2 U18 R68 D18 R2 U18 L72 D18 L2 U18 R76 D18 R2 U18 L80 D18 L2 U18 R84 D18 R2 U18 L88 D18 L2 U18 R43 D3 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D3 L17 D18 L2 U18 R44 D18 R2 U18 L48 D18 L2 U18 R52 D18 R2 U18 L56 D18 L2 U18 R60 D18 R2 U18 L64 D18 L2 U18 R68 D18 R2 U18 L72 D18 L2 U18 R76 D18 R2 U18 L80 D18 L2 U18 R84 D18 R2 U18 L88 D18 L2 U18 R43 D3 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D3 L17 D22 L2 U22 R44 D22 R2 U22 L48 D22 L2 U22 R52 D22 R2 U22 L56 D22 L2 U22 R60 D22 R2 U22 L64 D22 L2 U22 R68 D22 R2 U22 L72 D22 L2 U22 R76 D22 R2 U22 L80 D22 L2 U22 R84 D22 R2 U22 L88 D22 L2 U22 R43 D3 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D4 R2 U4 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U3 L21 U6 L2 D6 R48 U6 R2 D6 L52 U6 L2 D6 R56 U6 R2 D6 L60 U6 L2 D6 R64 U6 R2 D6 L68 U6 L2 D6 R72 U6 R2 D6 L76 U6 L2 D6 R80 U6 R2 D6 L84 U6 L2 D6 R43 U3 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U3 L21 U6 L2 D6 R48 U6 R2 D6 L52 U6 L2 D6 R56 U6 R2 D6 L60 U6 L2 D6 R64 U6 R2 D6 L68 U6 L2 D6 R72 U6 R2 D6 L76 U6 L2 D6 R80 U6 R2 D6 L84 U6 L2 D6 R43 U3 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U3 L21 U10 L2 D10 R48 U10 R2 D10 L52 U10 L2 D10 R56 U10 R2 D10 L60 U10 L2 D10 R64 U10 R2 D10 L68 U10 L2 D10 R72 U10 R2 D10 L76 U10 L2 D10 R80 U10 R2 D10 L84 U10 L2 D10 R88 U10 R2 D10 L92 U10 L2 D10 R47 U3 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 R2 D2 L1 D1 R1 D1 D3 L23 D14 L2 U14 R48 D14 R2 U14 L52 D14 L2 U14 R56 D14 R2 U14 L60 D14 L2 U14 R64 D14 R2 U14 L68 D14 L2 U14 R72 D14 R2 U14 L76 D14 L2 U14 R80 D14 R2 U14 L84 D14 L2 U14 R45 D3 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D3 L23 D10 L2 U10 R48 D10 R2 U10 L52 D10 L2 U10 R56 D10 R2 U10 L60 D10 L2 U10 R64 D10 R2 U10 L68 D10 L2 U10 R72 D10 R2 U10 L76 D10 L2 U10 R80 D10 R2 U10 L84 D10 L2 U10 R45 D3 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D3 L23 D10 L2 U10 R48 D10 R2 U10 L52 D10 L2 U10 R56 D10 R2 U10 L60 D10 L2 U10 R64 D10 R2 U10 L68 D10 L2 U10 R72 D10 R2 U10 L76 D10 L2 U10 R80 D10 R2 U10 L84 D10 L2 U10 R45 D3 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D4 R2 U4 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U3 L25 U14 L2 D14 R48 U14 R2 D14 L52 U14 L2 D14 R56 U14 R2 D14 L60 U14 L2 D14 R64 U14 R2 D14 L68 U14 L2 D14 R72 U14 R2 D14 L76 U14 L2 D14 R80 U14 R2 D14 L84 U14 L2 D14 R47 U3 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U3 L25 U14 L2 D14 R48 U14 R2 D14 L52 U14 L2 D14 R56 U14 R2 D14 L60 U14 L2 D14 R64 U14 R2 D14 L68 U14 L2 D14 R72 U14 R2 D14 L76 U14 L2 D14 R80 U14 R2 D14 L84 U14 L2 D14 R47 U3 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 R2 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D3 L27 D18 L2 U18 R48 D18 R2 U18 L52 D18 L2 U18 R56 D18 R2 U18 L60 D18 L2 U18 R64 D18 R2 U18 L68 D18 L2 U18 R72 D18 R2 U18 L76 D18 L2 U18 R80 D18 R2 U18 L84 D18 L2 U18 R49 D3 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D3 L27 D18 L2 U18 R48 D18 R2 U18 L52 D18 L2 U18 R56 D18 R2 U18 L60 D18 L2 U18 R64 D18 R2 U18 L68 D18 L2 U18 R72 D18 R2 U18 L76 D18 L2 U18 R80 D18 R2 U18 L84 D18 L2 U18 R49 D3 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D4 R2 U4 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U3 L31 U6 L2 D6 R52 U6 R2 D6 L56 U6 L2 D6 R60 U6 R2 D6 L64 U6 L2 D6 R68 U6 R2 D6 L72 U6 L2 D6 R76 U6 R2 D6 L80 U6 L2 D6 R49 U3 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U3 L31 U10 L2 D10 R52 U10 R2 D10 L56 U10 L2 D10 R60 U10 R2 D10 L64 U10 L2 D10 R68 U10 R2 D10 L72 U10 L2 D10 R76 U10 R2 D10 L80 U10 L2 D10 R49 U3 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 R2 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D3 L33 D14 L2 U14 R52 D14 R2 U14 L56 D14 L2 U14 R60 D14 R2 U14 L64 D14 L2 U14 R68 D14 R2 U14 L72 D14 L2 U14 R76 D14 R2 U14 L80 D14 L2 U14 R51 D3 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D3 L33 D10 L2 U10 R52 D10 R2 U10 L56 D10 L2 U10 R60 D10 R2 U10 L64 D10 L2 U10 R68 D10 R2 U10 L72 D10 L2 U10 R76 D10 R2 U10 L80 D10 L2 U10 R51 D3 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D4 R2 U4 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U3 L37 U18 L2 D18 R56 U18 R2 D18 L60 U18 L2 D18 R64 U18 R2 D18 L68 U18 L2 D18 R72 U18 R2 D18 L76 U18 L2 D18 R51 U3 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U3 L37 U14 L2 D14 R56 U14 R2 D14 L60 U14 L2 D14 R64 U14 R2 D14 L68 U14 L2 D14 R72 U14 R2 D14 L76 U14 L2 D14 R51 U3 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 R2 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D3 L39 D18 L2 U18 R56 D18 R2 U18 L60 D18 L2 U18 R64 D18 R2 U18 L68 D18 L2 U18 R72 D18 R2 U18 L76 D18 L2 U18 R53 D3 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D3 L39 D22 L2 U22 R56 D22 R2 U22 L60 D22 L2 U22 R64 D22 R2 U22 L68 D22 L2 U22 R72 D22 R2 U22 L76 D22 L2 U22 R53 D3 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D4 R2 U4 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U3 L43 U6 L2 D6 R60 U6 R2 D6 L64 U6 L2 D6 R68 U6 R2 D6 L72 U6 L2 D6 R53 U3 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U3 L43 U14 L2 D14 R60 U14 R2 D14 L64 U14 L2 D14 R68 U14 R2 D14 L72 U14 L2 D14 R76 U14 R2 D14 L80 U14 L2 D14 R57 U3 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 L1 U1 R1 U1 U2 R2 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D3 L45 D18 L2 U18 R60 D18 R2 U18 L64 D18 L2 U18 R68 D18 R2 U18 L72 D18 L2 U18 R55 D3 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D3 L45 D10 L2 U10 R60 D10 R2 U10 L64 D10 L2 U10 R68 D10 R2 U10 L72 D10 L2 U10 R55 D3 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D2 L1 D1 R1 D1 D4 R2"},{"name":"两排 · 上下两趟","w":23,"h":21,"origin":[-11,0],"start":172,"boxes":[[17,"A"],[199,"B"],[293,"C"],[475,"D"],[39,"◇"],[131,"◇"],[225,"◇"],[315,"◇"],[407,"◇"],[5,"A"],[191,"B"],[281,"C"],[467,"D"],[29,"◇"],[121,"◇"],[211,"◇"],[305,"◇"],[397,"◇"],[21,"A"],[203,"B"],[297,"C"],[479,"D"],[43,"◇"],[135,"◇"],[229,"◇"],[319,"◇"],[411,"◇"],[1,"A"],[187,"B"],[277,"C"],[463,"D"],[25,"◇"],[117,"◇"],[207,"◇"],[301,"◇"],[393,"◇"],[173,"K"],[195,"V"],[357,"K"]],"route":"R4 U6 R2 D6 L10 U6 L2 D6 R14 U6 R2 D6 L18 U6 L2 D6 R10 U8 R4 D10 R2 U10 L10 D10 L2 U10 R14 D10 R2 U10 L18 D10 L2 U10 R10"},{"name":"四行 · 往返掉头","w":21,"h":4,"origin":[0,0],"start":31,"boxes":[[22,"$"],[27,"$"],[32,"K"],[35,"$"],[40,"$"],[44,"$"],[45,"$"],[49,"$"],[50,"$"],[54,"$"],[55,"$"],[59,"$"],[60,"$"]],"route":"R2 U1 R2 D1 L6 U1 L2 D1 R11 U1 R2 D1 L16 U1 L2 D1 R9"},{"name":"四箱 · 最长路线","w":8,"h":8,"origin":[0,0],"start":0,"boxes":[[1,"A"],[14,"B"],[53,"C"],[41,"D"]],"route":"R6 U6 L5 D5"},{"name":"四箱 · 五次转弯","w":8,"h":8,"origin":[0,0],"start":8,"boxes":[[9,"A"],[20,"B"],[21,"C"],[14,"D"]],"route":"R4 U R D R U5"},{"name":"五箱 · 方形螺旋","w":17,"h":17,"origin":[-8,-7],"start":127,"boxes":[[128,"A"],[146,"B"],[179,"C"],[159,"D"],[109,"E"]],"route":"R2 U3 L4 D4 R5 U5 L6 D6 R7 U7 L8 D8 R9 U9 L10 D10 R11 U11 L12 D12 R13 U13 L14 D14"}];
+const regularIndex=presets.push(regularBoard())-1;
+const centerIndex=presets.push(regularBoard(9,6,2,16,"center"))-1;
+const gap12Index=presets.push(regularBoard(4,6,2,12,"center"))-1;
+presets[gap12Index].name="中央换箱 · 行差 12";
+const edgeIndex=presets.push(regularBoard(4,6,2,12,"edge"))-1;
+presets[edgeIndex].name="改线贴边 · 行差 12";
+const $=id=>document.getElementById(id);
+const canvas=$("board"), ctx=canvas.getContext("2d",{alpha:false});
+const view={scale:0,follow:false,x:0,y:0,left:0,top:0,fit:1,cell:1};
+let game, editor, tracking=0, hover=-1, drag=null;
+
+function coords(p) {return [p%game.w+.5,game.h-Math.floor(p/game.w)-.5];}
+function cellAt(px,py) {
+  const col=Math.floor((px-view.left)/view.cell);
+  const row=Math.floor((py-view.top)/view.cell);
+  if(col<0||col>=game.w||row<0||row>=game.h) return -1;
+  return (game.h-1-row)*game.w+col;
+}
+function resetView() {
+  view.scale=0; view.follow=false; hover=-1;
+  view.x=game.w/2;view.y=game.h/2;
+  draw();
+}
+function zoom(factor,x=canvas.clientWidth/2,y=canvas.clientHeight/2) {
+  const size=Math.min(90,Math.max(view.fit,view.cell*factor));
+  if(!view.follow) {
+    view.x+=(x-view.mx)*(1/view.cell-1/size);
+    view.y+=(y-view.my)*(1/view.cell-1/size);
+  }
+  view.scale=size===view.fit?0:size;
+  hover=-1;draw();
+}
+function clamp(v,a,b) {return Math.max(a,Math.min(b,v));}
+function centerOnAxis(center,board,visible) {
+  if(view.follow) return board<=visible?board/2:clamp(center,visible/2,board-visible/2);
+  // Keep part of the board reachable without snapping a fitted axis to center.
+  const minimum=Math.min(board,visible)*.2;
+  return clamp(center,minimum-visible/2,board-minimum+visible/2);
+}
+function disk(x,y,r,color,brush=ctx) {
+  brush.beginPath();brush.arc(x,y,r,0,Math.PI*2);
+  brush.fillStyle=color;brush.fill();
+}
+function rectangle(x,y,s,r,fill,edge,brush) {
+  brush.beginPath();brush.roundRect(x-s/2,y-s/2,s,s,r);
+  brush.fillStyle=fill;brush.fill();brush.strokeStyle=edge;brush.stroke();
+}
+function crate(x,y,c,name,ctx) {
+  const neutral=name==="□" || name==="◇";
+  const fill=neutral?"#dee5ee":name==="K"?"#b5ddd4":name==="V"?"#d4cff7":"#f4c276";
+  if(c<11) {
+    ctx.fillStyle=neutral?"#8091a9":name==="K"?"#167961":name==="V"?"#755aa5":"#b66212";
+    const s=c<2?Math.max(c,1.1):c*(neutral?.75:.94);
+    ctx.fillRect(x-s/2,y-s/2,s,s);
+    return;
+  }
+  const s=c*.78;
+  ctx.lineWidth=Math.max(.85,c*.028);
+  if(name==="◇") {
+    ctx.beginPath();ctx.moveTo(x,y-s*.48);ctx.lineTo(x+s*.48,y);
+    ctx.lineTo(x,y+s*.48);ctx.lineTo(x-s*.48,y);ctx.closePath();
+    ctx.fillStyle="#dce4f0";ctx.fill();ctx.strokeStyle="#687e9c";ctx.stroke();
+  } else {
+    const edge=neutral?"#7a8da5":name==="K"?"#317867":name==="V"?"#7466a5":"#a27336";
+    rectangle(x,y,s,c*.115,fill,edge,ctx);
+    if(name==="$") {
+      const d=c*.235;
+      ctx.strokeStyle="#bd853b";
+      ctx.beginPath();ctx.moveTo(x-d,y+d);ctx.lineTo(x+d,y-d);
+      ctx.moveTo(x-d,y-d);ctx.lineTo(x+d,y+d);ctx.stroke();
+    } else if(!neutral) {
+      ctx.fillStyle="#202c3b";ctx.fillText(name,x,y+.4);
+    }
+  }
+}
+function overlay(ox,oy,c) {
+  const screen=(x,y)=>[ox+(x+.5)*c,oy+(game.h-y-.5)*c];
+  const {left,right,upper,lower}=view.bounds;
+  const visible=(x,y)=>x>=left-c && x<=right+c && y>=upper-c && y<=lower+c;
+  function frame(x,y,w,h,invalid=false){
+    const color=invalid?"#c22f26":"#0b64c4";
+    const coords=[ox+x*c,oy+(game.h-y-h)*c,w*c,h*c];
+    ctx.strokeStyle=color;ctx.lineWidth=2;ctx.setLineDash([5,3]);
+    ctx.strokeRect(...coords);ctx.setLineDash([]);
+    ctx.fillStyle=color+"19";ctx.fillRect(...coords);
+  }
+  if(editor.tool==="select"){
+    ctx.fillStyle="#196ac532";ctx.strokeStyle="#0b64c4";ctx.lineWidth=Math.min(2,c*.14);
+    for(const p of editor.selected){
+      const [x,y]=screen(p%game.w,Math.floor(p/game.w));
+      if(!visible(x,y))continue;
+      ctx.fillRect(x-c/2,y-c/2,c,c);
+      if(c>5)ctx.strokeRect(x-.46*c,y-.46*c,.92*c,.92*c);
+    }
+    if(drag?.brush==="select"){
+      const r=marquee(drag);
+      frame(r.x,r.y,r.w,r.h,drag.mode==="remove");
+      return;
+    }
+  }
+  let pattern,x,y;
+  const moving=drag?.brush==="move";
+  if(moving){
+    pattern=drag.pattern;
+    x=pattern.x0+drag.x1-drag.x0;y=pattern.y0+drag.y1-drag.y0;
+    if(x===pattern.x0&&y===pattern.y0)return;
+  }else if(editor.tool==="stamp" && stamp && drag?.brush!=="pan"){
+    pattern=stamp;
+    [x,y]=hover>=0?[hover%game.w,Math.floor(hover/game.w)]:anchor();
+  }else return;
+  if(!Number.isInteger(x)||!Number.isInteger(y))return;
+  const issue=targetIssue(pattern,x,y,moving);
+  $("pointer").classList.toggle("invalid",Boolean(issue));
+  $("pointer").textContent="左下 ("+(x+game.origin[0])+", "+(y+game.origin[1])+")"+(issue?" · "+issue:"");
+  frame(x,y,pattern.w,pattern.h,Boolean(issue));
+  ctx.save();
+  ctx.globalAlpha=.75;
+  for(const [u,v,name] of pattern.boxes) {
+    const [cx,cy]=screen(x+u,y+v);
+    if(!visible(cx,cy))continue;
+    crate(cx,cy,c,name,ctx);
+    if(issue){
+      ctx.fillStyle="#c22f2650";ctx.fillRect(cx-c/2,cy-c/2,c,c);
+    }
+  }
+  if(pattern.person){
+    const [cx,cy]=screen(x+pattern.person[0],y+pattern.person[1]);
+    disk(cx,cy,Math.max(3.5,c*.39),issue?"#c22f26":"#195dc8");
+  }
+  ctx.restore();
+}
+function paintBoard() {
+  const width=canvas.clientWidth, height=canvas.clientHeight;
+  if(!width || !height) return;
+  const ratio=Math.min(3,devicePixelRatio||1);
+  const pw=Math.round(width*ratio),ph=Math.round(height*ratio);
+  if(canvas.width!==pw || canvas.height!==ph) {canvas.width=pw;canvas.height=ph;}
+  ctx.setTransform(pw/width,0,0,ph/height,0,0);
+  ctx.fillStyle="#f5f8fc";ctx.fillRect(0,0,width,height);
+  const {w,h,origin}=game;
+  const p=editor?editor.p:game.p;
+  const grid=editor?editor.cells:game.grid;
+  const margin=34, top=24, aw=width-margin-12, ah=height-top-11;
+  view.mx=margin+aw/2; view.my=top+ah/2;
+  view.fit=Math.min(aw/w,ah/h,72);
+  const c=view.cell=Math.max(view.fit,view.scale);
+  if(view.follow)[view.x,view.y]=coords(p);
+  view.x=centerOnAxis(view.x,w,aw/c);
+  view.y=centerOnAxis(view.y,h,ah/c);
+  const ox=view.left=view.mx-c*view.x, oy=view.top=view.my-c*view.y;
+  const left=Math.max(margin,ox), right=Math.min(margin+aw,ox+w*c);
+  const upper=Math.max(top,oy), lower=Math.min(top+ah,oy+h*c);
+  view.bounds={left,upper,right,lower};
+  const x0=Math.max(0,Math.floor((left-ox)/c)), x1=Math.min(w,Math.ceil((right-ox)/c));
+  const y0=Math.max(0,Math.floor((upper-oy)/c)),y1=Math.min(h,Math.ceil((lower-oy)/c));
+  const center=i=>[ox+(i%w+.5)*c,oy+(h-.5-Math.floor(i/w))*c];
+  const [hx,hy]=center(p);
+  const interval=size=>[1,2,5,10,20,50,100,200].find(k=>k*c>=size)||500;
+  const xtick=interval(w<=99 && Math.abs(origin[0])<10 ? 16:28), ytick=interval(14);
+  ctx.fillStyle="#54667d";ctx.font='12px "Segoe UI",sans-serif';
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  for(let x=x0;x<x1;x++){
+    const px=ox+(x+.5)*c;
+    if((x+origin[0])%xtick===0 && px>=left && px<=right) ctx.fillText(x+origin[0],px,upper-12);
+  }
+  ctx.textAlign="right";
+  const bounds=guideActive()?[frame.lowY,frame.highY]:[];
+  for(let y=y0;y<y1;y++){
+    const py=oy+(y+.5)*c,n=origin[1]+h-1-y;
+    const limit=bounds.includes(n);
+    if(!limit&&(n%ytick!==0||bounds.some(v=>Math.abs(n-v)*c<14)))continue;
+    ctx.fillStyle=limit?"#134ea7":"#54667d";
+    if(py>=upper && py<=lower) ctx.fillText(n,left-6,py);
+  }
+  ctx.save();
+  ctx.beginPath();ctx.rect(left,upper,right-left,lower-upper);ctx.clip();
+  ctx.fillStyle="white";ctx.fillRect(left,upper,right-left,lower-upper);
+  if(guideActive())drawBanks(ctx,ox,oy,c,false);
+  if(c>=8){
+    ctx.fillStyle="#f0f6ff";ctx.fillRect(left,hy-c/2,right-left,c);ctx.fillRect(hx-c/2,upper,c,lower-upper);
+  }
+  for(const stride of [c>=5?1:c>=1.8?5:0,10]) {
+    if(!stride) continue;
+    ctx.beginPath();ctx.strokeStyle=stride===10?"#bccbdc":"#d6e0ed";ctx.lineWidth=stride===10?.95:.7;
+    for(let x=x0;x<=x1;x++) if((x+origin[0])%stride===0) {
+      ctx.moveTo(ox+x*c,upper);ctx.lineTo(ox+x*c,lower);
+    }
+    for(let y=y0;y<=y1;y++) if((origin[1]+h-y)%stride===0) {
+      ctx.moveTo(left,oy+y*c);ctx.lineTo(right,oy+y*c);
+    }
+    ctx.stroke();
+  }
+  if(!editor && $("trail").checked && game.t) {
+    let i=p;
+    ctx.beginPath();ctx.moveTo(hx,hy);
+    for(let n=game.t-1;n>=Math.max(0,game.t-200);n--) {
+      i-=game.delta[game.log[n]];
+      ctx.lineTo(...center(i));
+    }
+    ctx.strokeStyle="#73a6e1";ctx.lineWidth=Math.max(1.4,c*.13);ctx.lineJoin="round";ctx.stroke();
+  }
+  ctx.textAlign="center";ctx.font='600 '+Math.max(9,.49*c)+'px "Segoe UI",sans-serif';
+  for(let r=y0;r<y1;r++) {
+    let pos=(h-1-r)*w+x0;
+    for(let col=x0;col<x1;col++,pos++) {
+      const id=grid[pos];
+      if(id) crate(ox+(col+.5)*c,oy+(r+.5)*c,c,editor?String.fromCharCode(id):game.labels[id],ctx);
+    }
+  }
+  if(!editor && tracking) {
+    const [x,y]=center(game.positions[tracking]),s=Math.max(7,c*.92);
+    ctx.lineWidth=Math.max(2,c*.065);ctx.strokeStyle="#bb4015";ctx.strokeRect(x-s/2,y-s/2,s,s);
+  }
+  if(hover>=0 && c>=6){
+    const [x,y]=center(hover);
+    ctx.lineWidth=1.5;ctx.strokeStyle="#466589";ctx.strokeRect(x-.48*c,y-.48*c,.96*c,.96*c);
+  }
+  const radius=Math.max(4.2,c*.38);
+  if(editor?.tool==="stamp" && stamp?.person && drag?.brush!=="pan")ctx.globalAlpha=.2;
+  disk(hx,hy,radius+1,"white"); disk(hx,hy,radius,"#195dc8");
+  if(c>20) {
+    disk(hx,hy-radius*.18,radius*.21,"white");
+    ctx.fillStyle="white";ctx.beginPath();ctx.arc(hx,hy+radius*.45,radius*.38,Math.PI,2*Math.PI);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  if(editor)overlay(ox,oy,c);
+  ctx.restore();
+  ctx.strokeStyle="#aebfd2";ctx.lineWidth=1;ctx.strokeRect(left,upper,right-left,lower-upper);
+  if(guideActive()){
+    ctx.save();ctx.beginPath();ctx.rect(left-1,upper-1,right-left+2,lower-upper+2);ctx.clip();
+    drawBanks(ctx,ox,oy,c,true);
+    ctx.restore();
+  }
+  if(guideActive())paintCloseup();
+}
+let paintRequest=0;
+function draw() {
+  $("focus").setAttribute("aria-pressed",String(view.follow));
+  $("pointer").classList.remove("invalid");
+  $("pointer").textContent=hover>=0?game.cell(hover):editor?"行号向上增大":"点箱子跟踪 · 滚轮缩放";
+  if(!paintRequest)paintRequest=requestAnimationFrame(()=>{paintRequest=0;paintBoard();});
+}
+function pointer(e) {
+  const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  const b=view.bounds;
+  return {x,y,p:b && x>=b.left&&x<b.right&&y>=b.upper&&y<b.lower?cellAt(x,y):-1};
+}
+function strokeTo(p) {
+  const from=drag.last, w=game.w;
+  drag.last=p;
+  if(p<0)return;
+  if(drag.brush==="person" || from<0){paintCell(p,drag.brush);return;}
+  const x0=from%w,y0=Math.floor(from/w);
+  const dx=p%w-x0,dy=Math.floor(p/w)-y0,n=Math.max(Math.abs(dx),Math.abs(dy));
+  for(let k=1;k<=n;k++)paintCell(x0+Math.round(k*dx/n)+(y0+Math.round(k*dy/n))*w,drag.brush);
+}
+function bindView() {
+  $("fit").onclick=resetView;
+  $("smaller").onclick=()=>zoom(1/1.5);
+  $("larger").onclick=()=>zoom(1.5);
+  $("focus").onclick=()=>{
+    view.follow=!view.follow;
+    if(view.follow && view.cell<20)view.scale=27;
+    draw();
+  };
+  $("trail").onchange=draw;
+  canvas.oncontextmenu=e=>e.preventDefault();
+  canvas.addEventListener("wheel",e=>{
+    e.preventDefault();
+    if(drag)return;
+    const {x,y}=pointer(e);
+    zoom(Math.exp(-clamp(e.deltaY,-240,240)*.0025),x,y);
+  },{passive:false});
+  canvas.onpointerdown=e=>{
+    if(drag)return;
+    e.preventDefault();canvas.focus({preventScroll:true});
+    paintBoard();
+    const m=pointer(e);
+    let brush=editor?(e.button===2?"erase":editor.tool):"pan";
+    if(e.button===1 || m.p<0 || spacePan)brush="pan";
+    if(brush==="stamp"&&!stamp)return;
+    const drawing=["erase","box","person"].includes(brush);
+    if(drawing && !beginEdit(brush))return;
+    hover=m.p;
+    drag={id:e.pointerId,brush,x:m.x,y:m.y,X:view.x,Y:view.y,last:-1,moved:false,click:e.button===0};
+    canvas.setPointerCapture(e.pointerId);
+    if(drawing)strokeTo(m.p);
+    if(brush==="select")selectionDrag(e,m);
+    if(brush==="pan")canvas.style.cursor="grabbing";
+    draw();
+  };
+  canvas.onpointermove=e=>{
+    const m=pointer(e);
+    if(drag && drag.id===e.pointerId) {
+      if(drag.brush==="pan") {
+        if(Math.hypot(m.x-drag.x,m.y-drag.y)>3)drag.moved=true;
+        if(drag.moved){
+          view.follow=false;
+          view.x=drag.X-(m.x-drag.x)/view.cell;
+          view.y=drag.Y-(m.y-drag.y)/view.cell;
+        }
+      } else if(drag.brush==="select"||drag.brush==="move")updateDragCell(m);
+      else if(drag.brush!=="stamp")strokeTo(m.p);
+    } else if(hover===m.p) return;
+    hover=drag?.brush==="pan"?-1:m.p;draw();
+  };
+  function finish(e) {
+    if(!drag || drag.id!==e.pointerId)return;
+    const up=e.type==="pointerup",m=pointer(e);
+    if(up&&(drag.brush==="move"||drag.brush==="select"))updateDragCell(m);
+    const action=drag; drag=null;
+    if(action.brush==="select"||action.brush==="move"){
+      if(up)endSelection(action);
+    } else if(action.brush==="stamp"){
+      if(up&&m.p>=0)placePattern(stamp,m.p%game.w,Math.floor(m.p/game.w));
+    } else if(action.brush!=="pan")endEdit();
+    if(e.type==="pointerup" && !editor && !action.moved && action.click){
+      const p=pointer(e).p,id=p>=0?game.grid[p]:0;
+      tracking=tracking===id?0:id;
+    }
+    refresh();
+  }
+  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=finish;
+  canvas.onpointerleave=()=>{hover=-1;draw();};
+  new ResizeObserver(draw).observe(canvas);
+}
+
+let stamp=null, clipboard=null, spacePan=false, anchorEdited=false;
+const patternSettings=new Map();
+const params=["groups","height-gap","inner","spacing"];
+const tips={
+  box:"点击或拖动放箱，右键擦箱。按 U、D、K、V 换标签，按 - 选 ◇，按 = 选 □。",
+  erase:"点击或拖动擦箱。也可用下方坐标指定要擦除的格子。",
+  person:"点击空格放置人物。",
+  pan:"拖动棋盘平移，滚轮缩放。点「全盘」居中复位。",
+  select:"拖框选箱，Shift 加选，Alt 减选。拖住选中的箱子移动，方向键微调。",
+  stamp:"点击棋盘指定功能组左下角，也可输入坐标。红框表示越界或重叠。"
+};
+function editorControls(){
+  const tool=editor.tool, count=editor.selected.size;
+  $("tag-fields").hidden=tool!=="box";
+  $("brush-hint").textContent=tips[tool];
+  $("selection-tools").hidden=tool!=="select";
+  $("stamp-tools").hidden=tool!=="stamp";
+  $("ranges").hidden=tool==="pan" || tool==="stamp";
+  $("selected-count").textContent="已选 "+num(count)+" 箱";
+  $("clone").disabled=$("delete-selected").disabled=$("deselect").disabled=!count;
+  $("after-edit").textContent=editor.demo?"已附示范路线。开始试推后可播放。":"应用改动后，当前棋盘成为第 0 步。";
+}
+function setTool(tool) {
+  editor.tool=tool;
+  hover=-1;
+  if(tool==="stamp"){anchorEdited=false;configureStamp();}
+  message();refresh();
+}
+function configureStamp(){
+  const kind=$("kind").value;
+  const paired=["pair","scan","bank"].includes(kind);
+  const twoSides=kind==="pair"||kind==="scan";
+  const idle=kind==="idle";
+  $("groups").parentElement.hidden=kind==="copy";
+  $("height-gap").parentElement.hidden=!paired;
+  $("inner").parentElement.hidden=!twoSides;
+  $("with-route").parentElement.hidden=!twoSides&&!idle;
+  $("spacing").parentElement.hidden=paired||kind==="copy";
+  $("num-label").textContent=twoSides?"每侧组数":idle?"通道数":paired||kind==="turn"?"组数":"箱数";
+  $("spacing-label").textContent=kind==="K"||kind==="turn"||idle?"行间距":"列间距";
+  const defaults=patternSettings.get(kind)??[twoSides?(kind==="pair"?2:1):3,4,4,4];
+  params.forEach((id,i)=>$(id).value=defaults[i]);
+  updateStamp();
+}
+function updateStamp(){
+  const kind=$("kind").value;
+  try{
+    const values=params.map(id=>$(id).valueAsNumber);
+    const pattern=kind==="copy"?clipboard:makePattern(kind,...values);
+    stamp=orientPattern(pattern,$("flip-x").checked,$("flip-y").checked,$("with-route").checked);
+    patternSettings.set(kind,values);
+    if(!anchorEdited){
+      $("stamp-x").value=game.origin[0]+Math.max(0,Math.floor((game.w-stamp.w)/2));
+      $("stamp-y").value=game.origin[1]+Math.max(0,Math.floor((game.h-stamp.h)/2));
+    }
+    const tooLarge=stamp.w>game.w||stamp.h>game.h;
+    $("stamp-info").textContent=stamp.w+" × "+stamp.h+" 格 · "+num(stamp.boxes.length)+" 箱"+
+      (tooLarge?" · 超出当前棋盘，可放到新棋盘":stamp.route?" · 附路线":"");
+    $("stamp-info").classList.toggle("invalid",tooLarge);
+    $("place").disabled=tooLarge;$("fresh").disabled=false;
+  }catch(e){
+    stamp=null;$("stamp-info").classList.add("invalid");$("stamp-info").textContent=e.message;
+    $("place").disabled=$("fresh").disabled=true;
+  }
+  message();draw();
+}
+function anchor(){
+  return [$("stamp-x").valueAsNumber-game.origin[0],$("stamp-y").valueAsNumber-game.origin[1]];
+}
+function selectBoxes(positions,mode="replace"){
+  if(mode==="replace")editor.selected.clear();
+  for(const p of positions){
+    if(mode==="remove")editor.selected.delete(p);
+    else if(editor.cells[p])editor.selected.add(p);
+  }
+  message();refresh();
+}
+function selectAll(){
+  setTool("select");
+  selectBoxes(editor.cells.keys());
+}
+function boxPattern(){
+  let x0=game.w,y0=game.h,x1=0,y1=0;
+  const boxes=[];
+  for(const p of editor.selected){
+    const x=p%game.w,y=Math.floor(p/game.w);
+    x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);
+    boxes.push([x,y,String.fromCharCode(editor.cells[p])]);
+  }
+  for(const b of boxes){b[0]-=x0;b[1]-=y0;}
+  return {w:x1-x0+1,h:y1-y0+1,x0,y0,boxes,person:null};
+}
+function copySelected(place){
+  if(!editor.selected.size)return;
+  clipboard=boxPattern();
+  $("clip-option").disabled=false;
+  if(place)pasteSelected();
+  else message("已复制 "+num(clipboard.boxes.length)+" 箱。按 Ctrl+V 摆放。");
+}
+function pasteSelected(){
+  if(!clipboard)return;
+  $("kind").value="copy";
+  $("flip-x").checked=$("flip-y").checked=false;
+  setTool("stamp");
+}
+function removeSelected(){
+  if(!editor.selected.size)return;
+  beginEdit("erase");
+  for(const p of editor.selected)paintCell(p,"erase");
+  editor.selected.clear();
+  endEdit();
+}
+function targetIssue(pattern,x,y,moving) {
+  if(![x,y].every(Number.isInteger))return "请输入整数坐标";
+  if(x<0||y<0||x+pattern.w>game.w||y+pattern.h>game.h)return "超出棋盘";
+  const at=(u,v)=>(y+v)*game.w+x+u;
+  const p=pattern.person?at(...pattern.person):editor.p;
+  if(pattern.person&&editor.cells[p])return "人物落点 "+game.cell(p)+" 已有箱子";
+  for(const [u,v] of pattern.boxes){
+    const k=at(u,v);
+    if(p===k)return game.cell(k)+" 与人物重叠";
+    if(editor.cells[k] && !(moving&&editor.selected.has(k)))return game.cell(k)+" 已有箱子";
+  }
+  return "";
+}
+function translate(pattern,x,y,w) {
+  const index=(u,v)=>x+u+(y+v)*w;
+  return {
+    boxes:pattern.boxes.map(([u,v,ch])=>[index(u,v),ch]),
+    start:pattern.person?index(...pattern.person):null, route:pattern.route
+  };
+}
+function placePattern(pattern,x,y,moving=false){
+  if(!pattern)return;
+  if(moving&&pattern.x0===x&&pattern.y0===y)return;
+  const issue=targetIssue(pattern,x,y,moving);
+  if(issue){message(issue+(moving?"，整组未移动。":"，整组未放置。"),"error");return;}
+  const placed=translate(pattern,x,y,game.w);
+  if(placed.route){
+    try{
+      const combined=draftLayout();
+      Game.load({...combined,...placed,boxes:combined.boxes.concat(placed.boxes)});
+    }catch(e){
+      message("示范路线受阻。"+e.message+"可取消同步人物和路线，仅摆箱。","error");return;
+    }
+  }
+  beginEdit("group");
+  if(moving)for(const p of editor.selected)editor.cells[p]=0;
+  else editor.count+=placed.boxes.length;
+  if(placed.start!==null) {editor.p=placed.start;editor.demo=placed.route;}
+  editor.selected=new Set();
+  for(const [p,ch] of placed.boxes) {
+    editor.cells[p]=ch.charCodeAt(0);editor.selected.add(p);
+  }
+  editor.pending=true; editor.tool="select";
+  endEdit();
+}
+function freshPattern(){
+  if(!stamp)return;
+  try{
+    const demo=Boolean(stamp.route);
+    const w=demo?stamp.w:Math.min(limit.side,stamp.w+2);
+    const h=demo?stamp.h:Math.min(limit.side,stamp.h+2);
+    const layout=translate(stamp,Math.floor((w-stamp.w)/2),Math.floor((h-stamp.h)/2),w);
+    if(layout.start===null){
+      const taken=new Set(layout.boxes.map(b=>b[0]));
+      let p=0;
+      while(taken.has(p))p++;
+      assert(p<w*h,"整盘放满了箱子，请给人物留一格。");
+      layout.start=p;
+    }
+    const g=Game.load({...layout,w,h,origin:[0,0]});
+    if(!discardAllowed())return;
+    install(g,"",true);
+    if(!demo){startEditor();selectAll();}
+    else message("已放入人物和 "+num(g.size)+" 步示范路线，可直接播放。","success");
+  }catch(e){message(e.message,"error");}
+}
+function selectionDrag(e,m){
+  if(editor.selected.has(m.p) && !e.shiftKey && !e.altKey){
+    drag.brush="move";
+    drag.pattern=boxPattern();
+  }else{
+    drag.mode=e.altKey?"remove":e.shiftKey?"add":"replace";
+  }
+  drag.x0=m.p%game.w;drag.y0=Math.floor(m.p/game.w);
+  updateDragCell(m);
+}
+function updateDragCell(m){
+  drag.x1=Math.floor((m.x-view.left)/view.cell);
+  drag.y1=game.h-1-Math.floor((m.y-view.top)/view.cell);
+}
+function marquee(a){
+  const x=clamp(a.x1,0,game.w-1),y=clamp(a.y1,0,game.h-1);
+  return {x:Math.min(x,a.x0),y:Math.min(y,a.y0),w:Math.abs(x-a.x0)+1,h:Math.abs(y-a.y0)+1};
+}
+function* rectCells(r){
+  for(let y=r.y;y<r.y+r.h;y++)for(let x=r.x;x<r.x+r.w;x++)yield y*game.w+x;
+}
+function endSelection(a){
+  if(a.brush==="select")selectBoxes(rectCells(marquee(a)),a.mode);
+  else placePattern(a.pattern,a.pattern.x0+a.x1-a.x0,a.pattern.y0+a.y1-a.y0,true);
+}
+function bindSelection(){
+  $("select-all").onclick=selectAll;$("deselect").onclick=()=>selectBoxes([]);
+  $("clone").onclick=()=>copySelected(true);$("delete-selected").onclick=removeSelected;
+  $("kind").onchange=()=>{anchorEdited=false;configureStamp();};
+  for(const name of params)$(name).oninput=updateStamp;
+  for(const name of ["with-route","flip-x","flip-y"])$(name).onchange=updateStamp;
+  for(const name of ["stamp-x","stamp-y"])$(name).oninput=()=>{anchorEdited=true;message();draw();};
+  $("place").onclick=()=>placePattern(stamp,...anchor());
+  $("fresh").onclick=freshPattern;
+  window.addEventListener("keyup",e=>{if(e.code==="Space")spacePan=false;});
+  window.addEventListener("blur",()=>{spacePan=false;});
+}
+function editShortcut(e,key,d){
+  if(e.code==="Space"){e.preventDefault();spacePan=true;return true;}
+  if(key==="escape"){setTool("select");selectBoxes([]);return true;}
+  if(e.metaKey||e.ctrlKey){
+    if(!["a","c","v"].includes(key))return false;
+    e.preventDefault();
+    if(key==="a")selectAll();
+    if(key==="c"&&editor.tool==="select")copySelected(false);
+    if(key==="v")pasteSelected();
+    return true;
+  }
+  if(editor.tool==="box" && ["u","d","k","v","-","=","$"].includes(key)){
+    e.preventDefault();setBoxLabel(boxLabel(key));return true;
+  }
+  if(editor.tool!=="select" || !editor.selected.size)return false;
+  if(d>=0){
+    e.preventDefault();
+    const patch=boxPattern();
+    placePattern(patch,patch.x0+[1,0,-1,0][d],patch.y0+[0,1,0,-1][d],true);
+    return true;
+  }
+  if(key==="delete"||key==="backspace"){e.preventDefault();removeSelected();return true;}
+  return false;
+}
+
+let guideOpen=false,shownGuide=null,chapter=0,sectionIndex=0;
+const closeup=$("closeup"),mini=closeup.getContext("2d");
+let smallView,frame;
+const witnesses=new WeakMap();
+function guideSpec(){return presets[source]?.guide;}
+function guideActive(){return !editor&&guideOpen&&Boolean(guideSpec());}
+function activeBatch(){return guideSpec().batches[sectionIndex];}
+function updateTrial(){
+  const trial=witnesses.get(guideSpec())[Number($("trial-rank").value)];
+  $("trial-legs").textContent=trial?trial.route.replace(/[RULD]/g,d=>arrows[letters.indexOf(d)]):"";
+  $("trial-jump").disabled=!trial||game.size+trial.n>limit.steps;
+  $("trial-jump").title=trial&&game.size+trial.n>limit.steps?"超出回放容量":"可恢复原路线";
+}
+function showTrial(){
+  const trial=witnesses.get(guideSpec())[Number($("trial-rank").value)];
+  interrupt();game.seek(game.size);
+  backup={log:game.log.slice(0,game.size),fork:game.size,source,dirty};
+  for(const d of parseRoute(trial.route))recordPush(d);
+  game.back();tracking=trial.id;resetView();refresh();
+  message("点「下一步」推这只箱子。点「恢复分叉前」回到原路线终点。");
+}
+function outwardCount(g,dir){
+  if(g.fault(dir))return 0;
+  const dx=g.delta[dir];
+  let n=0;
+  for(let p=g.p+2*dx;p>=0&&p<g.grid.length&&!g.grid[p];p+=dx)n++;
+  return n;
+}
+function updateGuide() {
+  const spec=guideSpec(),on=guideActive();
+  $("guide-tab").setAttribute("aria-pressed",String(on));
+  $("guide").hidden=!on;
+  if(!on)return;
+  $("touch-bottom").classList.toggle("primary",game.t===spec.contacts[0]);
+  $("touch-top").classList.toggle("primary",game.t===spec.contacts[1]);
+  const {marks,batches,rows,tiles,base}=spec;
+  const select=$("checkpoint"),heightTable=$("row-heights");
+  if(shownGuide!==spec){
+    shownGuide=spec;
+    $("touch-bottom").textContent="下排到第 "+spec.lowY+" 行";
+    $("touch-top").textContent="上排到第 "+spec.highY+" 行";
+    if(!witnesses.has(spec))witnesses.set(spec,terminalMoves(game,spec));
+    const picker=$("trial-rank");picker.replaceChildren();
+    witnesses.get(spec).forEach((v,i)=>{
+      if(v)picker.add(new Option("第 "+(i+1)+" 排 · 第 "+v.from[0]+" 列 · "+v.from[1]+" → "+v.to[1]+" 行",i));
+    });
+    $("terminal-demo").hidden=!picker.options.length;
+    $("terminal-demo").open=false;updateTrial();
+    select.replaceChildren();
+    let batch=-1,group;
+    marks.forEach((m,k)=>{
+      const j=batches.findIndex(b=>m.t<=b.end);
+      if(batch!==j){
+        batch=j;group=document.createElement("optgroup");
+        group.label="第 "+batches[j].round+" 轮 · "+(j%2?"偶":"奇")+"数组";
+        select.append(group);
+      }
+      group.append(new Option(num(m.t)+" · "+m.title,k));
+    });
+    heightTable.replaceChildren();
+    for(let rank=0;rank<rows;rank++){
+      const item=document.createElement("div");
+      const label=document.createElement("small");
+      label.textContent=(rank+1)+" 排";
+      if(rank>=9)label.title="箱子标签 "+rowNames[rank];
+      item.append(label,document.createElement("strong"));
+      heightTable.append(item);
+    }
+  }
+  const t=game.t,done=t===game.size;
+  chapter=marks.findLastIndex(m=>m.t<=t);
+  sectionIndex=batches.findLastIndex(b=>b.t<=t);
+  const {g,round,down,pairs}=activeBatch();
+  const scan=base+4*g+(t<down?0:2);
+  $("phase").textContent=done?"示范完成":layoutNames[spec.mode]+" · 第 "+round+" 轮 · "+(g%2?"偶":"奇")+"数组 · "+(t<down?"上扫":"下扫");
+  $("bank-width").textContent="本组相邻对 "+pairs.map(i=>i+"–"+(i+1)).join("、")+
+    "。左 "+(tiles+spec.extra-g)+" 组，右 "+(tiles-g)+" 组。… 表示正在搬运。";
+  select.value=String(chapter);
+  let note=marks[chapter].note;
+  if(spec.contacts.includes(t)){
+    const dir=spec.contacts[0]===t?3:1,n=outwardCount(game,dir);
+    if(n)note="现在可把眼前这只箱子再向"+chinese[dir]+"推 "+n+" 格。"+note;
+  }
+  if($("lesson-note").textContent!==note)$("lesson-note").textContent=note;
+  $("prev-mark").disabled=t===0;
+  $("next-mark").disabled=$("play-mark").disabled=done;
+  $("play-mark").textContent=playing?"暂停":"播放本段";
+  if(done)$("action").textContent="已到终点";
+  else {
+    const d=game.log[t],id=game.grid[game.p+game.delta[d]];
+    $("action").textContent="扫描列 "+scan+" · 下一步 "+arrows[d]+" 推 "+game.labels[id];
+  }
+  const paired=$("frame-mode").value==="pair";
+  frame=bankRows(game,spec,g,paired);
+  const live=frame.info.filter(row=>!row.reason);
+  const proofs=witnesses.get(spec);
+  let why=paired?"按现有 ◇、K 通道和搭档判定。":"未证实整排锁死就保留。";
+  if(!paired&&frame.info.every((row,i)=>row.reason||proofs[i]))
+    why="框内每排在回放终点都还能推。";
+  $("frame-note").textContent=live.length?
+    "第 "+frame.lowY+"–"+frame.highY+" 行 · "+live.length+" 排。"+why:
+    (paired?"没有剩余的整排配对。":"框内已无可动的排。");
+  const exclusions=frame.info.flatMap((row,i)=>row.reason?["第 "+(i+1)+" 排退出。"+row.reason+"。"]:[]);
+  $("frame-reasons").hidden=!exclusions.length;
+  const reasonText=exclusions.join("\n");
+  if($("frame-reasons-text").textContent!==reasonText)$("frame-reasons-text").textContent=reasonText;
+  for(let r=0;r<rows;r++){
+    const {min,max,reason}=frame.info[r], item=heightTable.children[r];
+    item.classList.toggle("outside",!!reason);
+    item.title=reason||(!paired&&proofs[r]?"已验证终点后仍可推动此排一只箱子":"");
+    item.lastChild.textContent=min===max?String(min):"…";
+  }
+}
+// Both views use the same current vertical extent, including split ranks.
+function drawBanks(brush,ox,oy,c,outline) {
+  const {left,right,tiles,extra}=guideSpec(),g=activeBatch().g;
+  const {lowY,highY}=frame;
+  if(lowY>highY)return;
+  const top=oy+(game.h-1-highY)*c,h=(highY-lowY+1)*c;
+  for(const [x0,groups] of [[left-4*(tiles+extra)+1+2*g,tiles+extra],[right+2*g,tiles]]){
+    const x=ox+x0*c,w=4*(groups-g)*c;
+    if(outline){
+      brush.strokeStyle="#4c86bf";brush.lineWidth=1.8;
+      brush.strokeRect(x,top,w,h);
+    }else{
+      brush.fillStyle="#e5f2ff";brush.fillRect(x,top,w,h);
+    }
+  }
+}
+function paintCloseup(){
+  const width=closeup.clientWidth;if(!width)return;
+  const c=Math.min(24,(width-28)/11),height=Math.ceil(22+7*c);
+  const ratio=Math.min(3,devicePixelRatio||1),pw=Math.round(width*ratio),ph=Math.round(height*ratio);
+  if(closeup.width!==pw||closeup.height!==ph){
+    closeup.style.height=height+"px";closeup.width=pw;closeup.height=ph;
+  }
+  const [px,py]=game.at(game.p),x0=clamp(px-5,0,game.w-11),y0=clamp(py-3,0,game.h-7);
+  const left=(width+25-11*c)/2,top=19;
+  smallView={x0,y0,c,left,top};
+  const sx=x=>left+(x-x0+.5)*c,sy=y=>top+(6.5-y+y0)*c;
+  mini.setTransform(pw/width,0,0,ph/height,0,0);
+  mini.clearRect(0,0,width,height);
+  mini.fillStyle="#edf4fc";mini.fillRect(left,sy(py)-c/2,11*c,c);mini.fillRect(sx(px)-c/2,top,c,7*c);
+  mini.strokeStyle="#d4dfea";mini.lineWidth=.85;mini.beginPath();
+  for(let i=0;i<=11;i++){mini.moveTo(left+i*c,top);mini.lineTo(left+i*c,top+7*c);}
+  for(let j=0;j<=7;j++){mini.moveTo(left,top+j*c);mini.lineTo(left+11*c,top+j*c);}
+  mini.stroke();
+  mini.fillStyle="#526577";mini.font='11px "Segoe UI",sans-serif';mini.textAlign="center";mini.textBaseline="middle";
+  for(let i=x0;i<x0+11;i++)if(c>21||i%2===0)mini.fillText(i,sx(i),9);
+  for(let j=y0;j<y0+7;j++)mini.fillText(j,left-13,sy(j));
+  mini.font='600 12px "Segoe UI",sans-serif';
+  for(let y=y0;y<y0+7;y++)for(let x=x0;x<x0+11;x++){
+    const id=game.grid[x+y*game.w];
+    if(!id)continue;
+    crate(sx(x),sy(y),c,game.labels[id],mini);
+    if(id===tracking){
+      mini.strokeStyle="#bb4015";mini.lineWidth=2;
+      mini.strokeRect(sx(x)-c*.46,sy(y)-c*.46,c*.92,c*.92);
+    }
+  }
+  disk(sx(px),sy(py),c*.39,"#195dc8",mini);
+  if(game.t<game.size){
+    mini.fillStyle="white";mini.fillText(arrows[game.log[game.t]],sx(px),sy(py));
+  }
+  mini.save();mini.beginPath();mini.rect(left-1,top-1,11*c+2,7*c+2);mini.clip();
+  drawBanks(mini,left-x0*c,top+(y0+7-game.h)*c,c,true);
+  mini.restore();
+}
+function describeRules(layout){
+  const {tiles,rows,rounds,left,mid,right,base,center,extra,h,gap,edge}=layout;
+  const d0=right-mid;
+  const parts=[
+    ["坐标与主箱", "左下角为 (0, 0)。中线在第 "+mid+" 列。左右箱阵占第 "+(left-4*(tiles+extra)+1)+"–"+left+"、"+right+"–"+(right+4*tiles-1)+" 列。第 i 排从下往上数，高度是 "+(edge?4:8)+" + "+gap+"(i−1)。编号跟着箱子走，上下角色取决于配对。"],
+    ["四列重复", "用 d 表示到中线的距离。奇数排从 d = "+d0+" 起，偶数排从 d = "+(d0+2)+" 起，每隔 4 列一只，左右对称。每条 y ≡ 1 (mod 4) 的辅助行，数下方有几排主箱，记为 P。在箱阵内把 ◇ 放到 d ≡ 2P−1 (mod 4) 的列。"],
+    [layoutNames[layout.mode],"第 "+(edge?"3、7":"7、11")+"、…、"+(edge?h-2:h-9)+" 行各放一只 K，初始列号 "+(base-1)+"。"+(center?
+      "有任务时从左箱阵开始，左右交替，以左侧额外一组收尾。闲置时，设上扫 s=1，下扫 s=−1。在 (X−1,y−s) 放 □，(X,y+s) 放 V。上扫走左、上、右、上，下扫走左、下、右、下。旧 V 接任 K，字母仍标 V。":
+      "对每条通道 y，取 t = 3, 7, …, "+(16*rounds-1)+"，在 (t, y+1)、(t−1, y+2)、(t−2, y+1) 各放一只 □。有无任务都先去左端掉头，送回同一只 K。")],
+    ["换列", edge?"人从 ("+base+", 1) 向上推 V。第 "+(h-2)+" 行仅用一次，送回 K 后接着右推它两格换列。以后在第 "+(h-4)+" 行右推 □ 两格换列。下端始终在第 1 行换列。":
+      "人从 ("+base+", 2) 向上推 V。到第 "+(h-3)+" 行，右推 □ 两格，接下方的 V 向下扫。到第 2 行再镜像换列。每次扫描都给下一条扫描列左边留一只横推箱。"],
+    ["从外往内换端点", "第 r 轮选第 r、"+(rows+1)+"−r 排作两端。中间相邻对先按下排编号为奇数的一组更新，再处理偶数组。本轮保留的列里，两个端点分别净降、净升 4 行。"],
+    ["蓝框左右沿", "每换一组，两侧蓝框都从内外各收 2 列，起推位置恰好错开 2 列。退出的列不再参与整排更新。扩展时，给每侧加一个四列单元，就多一组可以重复的掉头位置。"]
+  ];
+  if(edge)parts.push(["上下贴边","首尾两排都距离最近的边界 4 格。第一组结束时它们分别到达第 0 行和第 "+(h-1)+" 行。箱子贴住水平边界后，往外推会出界，往里推需要人物站在棋盘外。横推也改变不了所在行。"]);
+  parts.push(["蓝框上下沿","上下沿跟随保留的各排在当前列内的实际高度。配对时，第 l−1、u+3 行要有 K，第 u+1、l−3 行要有能向外推两格的 ◇。程序按 ◇ 当前所在列和棋盘边界检查，连以后更窄的同类箱阵也考虑在内。缺必要条件才排除，未排除不保证下一步就能配对。搬运中的一排会保留到该趟竖推完毕。轮数耗尽本身不会剔除任何排。"]);
+  $("layout-rules").replaceChildren();
+  for(const [title,note] of parts){
+    const p=document.createElement("p"),strong=document.createElement("strong");
+    strong.textContent=title+"　";p.append(strong,note);$("layout-rules").append(p);
+  }
+}
+const paramIds=["tiles","ranks","rounds","rank-gap"];
+function parameters(){return [...paramIds.map(id=>$(id).valueAsNumber),$("layout-mode").value,Number($("board-size").value),$("helper-mode").value];}
+function constructionTab(big){
+  $("construct-small").setAttribute("aria-pressed",String(!big));
+  $("construct-big").setAttribute("aria-pressed",String(big));
+  $("small-form").hidden=big;$("big-form").hidden=!big;
+  if(big)updateLarge();else {cancelVerification();proposedSize();}
+}
+function openConstruction(big){
+  const spec=guideSpec()||presets[regularIndex].guide;
+  const {tiles,rows,rounds,gap,mode,square}=spec;
+  [tiles,rows,rounds,gap].forEach((v,i)=>$(paramIds[i]).value=v);
+  $("layout-mode").value=mode;$("board-size").value=square;
+  $("helper-mode").value=spec.helperMode;
+  $("rules-fold").open=false;
+  if(lastGap!==gap){$("big-gap").value=gap;lastGap=gap;}
+  constructionTab(big);openModal("lesson-dialog");
+}
+function proposedSize(){
+  const args=parameters(),square=args[5];
+  $("layout-mode").dataset.previous=args[4];
+  $("board-size").disabled=args[4]==="edge";
+  $("lesson-size").textContent=$("small-banks").textContent="";
+  $("rules-fold").hidden=true;
+  try{
+    const layout=regularSize(...args);
+    const {w,h,tiles,extra}=layout;
+    const {total}=countRegular(layout);
+    $("lesson-size").textContent=(square||w)+" × "+(square||h)+"　"+num(total)+" 步";
+    $("small-banks").textContent="左 "+(tiles+extra)+" 组，右 "+tiles+" 组。"+
+      (extra?"首尾都在左侧掉头，左侧多一组。":"左右箱阵对称。")+
+      (square && (w<square||h<square)?"构造占 "+w+" × "+h+"，多余行列留空。":"");
+    assert(!square||w<=square&&h<=square,"构造需要 "+w+" × "+h+"。可改用「贴合构造」。");
+    assert(w<=limit.side&&h<=limit.side&&total<=limit.steps,"回放最多支持 512 × 512 和 200 万步。更大正方形可用「大盘计数」。");
+    describeRules(layout);
+    const p=document.createElement("p");
+    const helperMode=args[6];
+    if(helperMode==="band"){
+      p.textContent="两条 K 通道在 l−1、u+3 行，掉头用的 ◇ 在 l−3、u+1 行。保留第 "+
+        (layout.firstLane-2)+" 至 "+(layout.lastLane-2)+" 行之间的全部辅助行，每隔四列放一只 ◇。";
+    }else if(helperMode==="used"){
+      p.textContent="◇ 先按周期摆放，再从初始棋盘删去本路线从未推动的那些。换调度可能需要补回。";
+    }else{
+      p.textContent="保留完整周期的 ◇，包括本次未用的箱子。";
+    }
+    $("layout-rules").append(p);
+    const perRow=2*tiles+extra;
+    const fullCount=Math.floor((h+2)/4)*perRow;
+    const current=guideSpec();
+    let keptCount;
+    if(helperMode==="band")keptCount=((layout.lastLane-layout.firstLane)/4+1)*perRow;
+    else if(helperMode==="full")keptCount=fullCount;
+    else if(current&&["tiles","rows","rounds","gap","mode"].every(k=>current[k]===layout[k]))keptCount=current.usedHelpers;
+    if(keptCount!==undefined)$("small-banks").textContent+=" ◇ 保留 "+keptCount+" 只，删去 "+(fullCount-keptCount)+" 只。";
+    $("rules-fold").hidden=false;$("lesson-error").hidden=true;$("generate").disabled=false;
+  }catch(e){
+    $("lesson-error").hidden=false;$("lesson-error").textContent=e.message;$("generate").disabled=true;
+  }
+}
+function generateRegular(){
+  try{
+    const spec=regularBoard(...parameters()),g=Game.load(spec);
+    if(!discardAllowed())return;
+    let index=[regularIndex,centerIndex,gap12Index,edgeIndex].find(j=>
+      ["mode","tiles","rows","rounds","gap","square","helperMode"].every(key=>presets[j].guide[key]===spec.guide[key]));
+    if(index===undefined){
+      index=edgeIndex+1;
+      if(!presets[index]) example.add(new Option("",index));
+      example.querySelector('option[value="'+index+'"]').text=spec.name+" · 自定";
+      presets[index]=spec;
+    }
+    $("lesson-dialog").close();install(g,String(index));
+  }catch(e){$("lesson-error").hidden=false;$("lesson-error").textContent=e.message;}
+}
+let lastGap,largeLayouts=[],checkToken=0,checking=false;
+function cancelVerification(){
+  checkToken++;checking=false;$("verify-big").textContent="逐轮复核两种构造";
+}
+// Round the leading three digits directly, without converting the total to a float.
+function scientificCount(count){
+  const digits=count.toString();
+  let exponent=digits.length-1;
+  let mantissa=Number(digits.slice(0,3).padEnd(3,"0"))+(digits[3]>="5"?1:0);
+  if(mantissa===1000){mantissa=100;exponent++;}
+  const power=String(exponent).replace(/\d/g,d=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[d]);
+  return "约 "+(mantissa/100).toFixed(2)+" × 10"+power;
+}
+function updateLarge(){
+  cancelVerification();
+  const side=$("big-side").valueAsNumber,gap=$("big-gap").valueAsNumber;
+  const box=$("big-totals");
+  box.replaceChildren();$("verify-info").textContent="";$("verify-big").disabled=true;
+  try{
+    largeLayouts=["turn","center"].map(m=>squareLayout(side,gap,m));
+    const {rows,rounds}=largeLayouts[0];
+    const updates=countRegular(largeLayouts[0]).updates;
+    $("big-overview").textContent=num(rows)+" 排 · "+num(rounds)+" 轮 · "+
+      (updates>=100000000n?scientificCount(updates)+" 次相邻对更新（"+num(updates)+" 次）":num(updates)+" 次相邻对更新")+
+      "。按同一轮数分别填满可用宽度。";
+    for(const l of largeLayouts){
+      const result=document.createElement("section");result.className="section totals";
+      const title=document.createElement("h3"),value=document.createElement("output"),detail=document.createElement("span");
+      title.textContent=layoutNames[l.mode]+" · 总步数";
+      const total=countRegular(l).total;
+      result.append(title,value);
+      if(total>=100000000n){
+        value.textContent=scientificCount(total)+" 步";
+        const exact=document.createElement("div"),digits=document.createElement("span");
+        exact.className="caption";digits.style.userSelect="all";
+        digits.textContent=num(total);
+        exact.append("精确值（"+String(total).length+" 位） ",digits);
+        result.append(exact);
+      }else value.textContent=num(total)+" 步";
+      detail.className="caption";
+      detail.textContent="左 "+num(l.tiles+l.extra)+" 组，右 "+num(l.tiles)+" 组。余 "+(side-l.w)+" 列、"+(side-l.h)+" 行。";
+      result.append(detail);box.append(result);
+    }
+    $("verify-big").disabled=false;
+  }catch(e){$("big-overview").textContent=e.message;}
+}
+async function verifyLarge(){
+  const info=$("verify-info");
+  if(checking){cancelVerification();info.textContent="已停止。";return;}
+  const token=++checkToken;
+  checking=true;$("verify-big").textContent="停止复核";
+  try {
+    for(const l of largeLayouts){
+      const test=await checkRounds(l,r=>{
+        if(token!==checkToken)return false;
+        info.textContent=layoutNames[l.mode]+" · "+Math.floor(100*r/l.rounds)+"%";
+        return true;
+      });
+      if(!test||token!==checkToken)return;
+    }
+    info.textContent="两种步数均与逐轮势函数计数一致。";
+  }catch(e){if(token===checkToken)info.textContent=e.message;}
+  finally{if(token===checkToken)cancelVerification();}
+}
+function bindGuide(){
+  $("frame-mode").onchange=refresh;
+  $("trial-rank").onchange=updateTrial;
+  $("trial-jump").onclick=showTrial;
+  $("touch-bottom").onclick=()=>jump(guideSpec().contacts[0]);
+  $("touch-top").onclick=()=>jump(guideSpec().contacts[1]);
+  $("guide-tab").onclick=()=>{
+    if(!guideSpec()||editor?.changed||guideActive()){openConstruction(false);return;}
+    if(editor)finishEditor(false);
+    guideOpen=true;refresh();
+  };
+  $("checkpoint").onchange=()=>{jump(guideSpec().marks[Number($("checkpoint").value)].t);$("checkpoint").blur();};
+  $("prev-mark").onclick=()=>{
+    const marks=guideSpec().marks;
+    jump(marks[game.t>marks[chapter].t?chapter:chapter-1].t);
+  };
+  $("next-mark").onclick=()=>jump(guideSpec().marks[chapter+1].t);
+  $("play-mark").onclick=()=>play(guideSpec().marks[chapter+1].t);
+  $("rules").onclick=()=>openConstruction(false);
+  $("big-count").onclick=()=>openConstruction(true);
+  $("construct-small").onclick=()=>constructionTab(false);
+  $("construct-big").onclick=()=>constructionTab(true);
+  $("lesson-dialog").onclose=cancelVerification;
+  $("verify-big").onclick=verifyLarge;
+  for(const id of ["big-side","big-gap"])$(id).oninput=updateLarge;
+  for(const id of paramIds)$(id).oninput=proposedSize;
+  $("board-size").onchange=proposedSize;
+  $("helper-mode").onchange=proposedSize;
+  $("layout-mode").onchange=()=>{
+    const [b,,r,,m]=parameters();
+    const change=Number(m!=="turn")-Number($("layout-mode").dataset.previous!=="turn");
+    if(m==="edge")$("board-size").value="0";
+    if(change&&Number.isInteger(b)&&r>=1)$("tiles").value=Math.max(2*r,b+change*(2*r-1));
+    proposedSize();
+  };
+  $("generate").onclick=generateRegular;
+  closeup.onclick=e=>{
+    const {x0,y0,c,left,top}=smallView,rect=closeup.getBoundingClientRect();
+    const x=Math.floor((e.clientX-rect.left-left)/c),y=Math.floor((e.clientY-rect.top-top)/c);
+    if(x<0||x>=11||y<0||y>=7)return;
+    const id=game.grid[x0+x+game.w*(y0+6-y)];
+    tracking=tracking===id?0:id;refresh();
+  };
+}
+
+let dirty=false, source="", backup=null, playing=false, raf=0;
+let searchVersion=0, result=null, busy=false;
+const directionButtons=[...document.querySelectorAll("[data-d]")];
+const tools=[...document.querySelectorAll("[data-tool]")];
+const labelButtons=[...document.querySelectorAll("[data-label]")];
+const example=$("sample");
+
+function setBoxLabel(value) {
+  $("box-label").value=value;
+  const label=boxLabel(value.trim()||"$");
+  for(const button of labelButtons)
+    button.setAttribute("aria-pressed",String(label===button.dataset.label));
+}
+
+function message(text="",kind="") {
+  $("status").hidden=!text;
+  $("status").className="notice "+kind;
+  $("status").textContent=text;
+}
+function cancelSearch() {
+  searchVersion++; busy=false; result=null;
+  $("found").hidden=true; $("search").textContent="开始搜索";
+}
+function stop() {
+  playing=false;cancelAnimationFrame(raf);
+  $("play-mark").textContent="播放本段";
+  $("play").textContent=game && game.t===game.size && game.size?"重播":"播放";
+}
+function interrupt() {stop();cancelSearch();message();}
+function refresh() {
+  const editing=Boolean(editor),g=game;
+  updateGuide();
+  $("edit-tab").setAttribute("aria-pressed",String(editing));
+  $("sim-tab").setAttribute("aria-pressed",String(!editing&&!guideActive()));
+  $("timeline").hidden=editing;
+  $("sim").hidden=editing||guideActive();
+  $("edit").hidden=!editing;
+  $("size").textContent=g.w+" × "+g.h+"　"+num(editing?editor.count:g.labels.length-1)+" 箱";
+  $("player").textContent="人物 "+g.cell(editing?editor.p:g.p);
+  $("tracking").hidden=editing||!tracking;
+  if(!editing && tracking){
+    const name=g.labels[tracking]==="$"?"箱":g.labels[tracking];
+    $("tracking").textContent=name+" #"+tracking+"　"+g.cell(g.initial[tracking])+" → "+
+      g.cell(g.positions[tracking])+"　已推 "+num(g.pushes[tracking])+" 次";
+  }
+  if(editing){
+    editorControls();
+    for(const b of tools)b.setAttribute("aria-pressed",String(editor.tool===b.dataset.tool));
+    $("undo-edit").disabled=!editor.undo.length;
+    $("redo-edit").disabled=!editor.redo.length;
+    $("clear-edit").disabled=!editor.count;
+    $("apply-range").textContent={box:"批量放箱",erase:"批量擦除",person:"移动人物",select:"选中这些坐标的箱子"}[editor.tool]||"";
+    canvas.style.cursor=editor.tool==="pan"?"grab":"crosshair";
+  }else{
+    canvas.style.cursor="default";
+    $("jump").max=$("seek").max=g.size;
+    $("jump").value=$("seek").value=g.t;
+    $("total").textContent=num(g.size);
+    $("h").textContent=num(g.horizontal);
+    $("v").textContent=num(g.t-g.horizontal);
+    $("turns").textContent=num(g.turns);
+    $("first").disabled=$("back").disabled=g.t===0;
+    $("last").disabled=$("turn").disabled=$("next").disabled=g.t===g.size;
+    $("play").disabled=$("seek").disabled=$("record").disabled=!g.size;
+    $("play").textContent=playing?"暂停":g.t&&g.t===g.size?"重播":"播放";
+    $("restore").hidden=!backup;
+    const valid=[];
+    for(const button of directionButtons) {
+      const d=Number(button.dataset.d);
+      const why=g.reason(d);
+      button.title=why || "向"+chinese[d]+"推";
+      button.classList.toggle("ok",!why);
+      if(!why)valid.push(arrows[d]);
+    }
+    $("possible").textContent=valid.length?"可推 "+valid.join(" "):"无合法推动";
+  }
+  draw();
+}
+function discardAllowed() {
+  stop();
+  return !(dirty || editor?.changed) || confirm("当前实验有未保存的改动。要放弃改动并更换棋盘吗？");
+}
+function install(g,preset="",isDirty=false,keepView=false) {
+  interrupt();editor=null;tracking=0;backup=null;drag=null;spacePan=false;
+  game=g;source=preset;dirty=isDirty;example.value=source;
+  guideOpen=Boolean(guideSpec());
+  $("batch").value="";
+  if(!keepView) { $("xs").value=$("ys").value="";resetView(); }
+  refresh();
+}
+function jump(n) {
+  interrupt();
+  if(!Number.isInteger(n) || n<0 || n>game.size) message("步数必须在 0 至 "+num(game.size)+" 之间。","error");
+  else game.seek(n);
+  refresh();
+}
+function play(target=game.size) {
+  if(playing) {stop();return;}
+  if(!game.size)return;
+  interrupt();
+  if(game.t===game.size)game.seek(0);
+  playing=true;
+  let time=performance.now(),pending=0;
+  function tick(now){
+    pending+=Math.min(now-time,150)*Number($("speed").value)/1000; time=now;
+    const n=Math.floor(pending);
+    if(n>0) {
+      pending-=n;
+      game.seek(Math.min(target,game.t+n));
+      if(game.t===target)stop();
+      refresh();
+    }
+    if(playing)raf=requestAnimationFrame(tick);
+  }
+  refresh();raf=requestAnimationFrame(tick);
+}
+function recordPush(d) {
+  if(game.t===game.size || game.log[game.t]!==d) {
+    if(game.t<game.size) {
+      backup={log:game.log.slice(0,game.size),fork:game.t,source,dirty};
+    }
+    source=example.value=""; dirty=true;
+  }
+  game.push(d);
+}
+function stepError(d) {
+  if(game.t>=limit.steps)return "已达到 200 万步的路线容量";
+  if(game.fault(d))return "第 "+num(game.t+1)+" 步向"+chinese[d]+"推失败，"+game.reason(d);
+  return "";
+}
+function manual(d,slide=false) {
+  interrupt();
+  const why=stepError(d);
+  if(why){message(why+"。","error");return;}
+  do {recordPush(d);} while(slide && game.t<limit.steps && !game.fault(d));
+  refresh();
+}
+function runRoute() {
+  interrupt();
+  try {
+    const steps=parseRoute($("batch").value);
+    assert(steps.length,"请先填写要执行的方向。");
+    const start=game.t;
+    for(const d of steps) {
+      const why=stepError(d);
+      if(why) {
+        message("本次已推 "+num(game.t-start)+" 步。"+why+"。","error");
+        refresh();return;
+      }
+      recordPush(d);
+    }
+    message("已执行 "+num(steps.length)+" 步。","success");
+    refresh();
+  } catch(e){message(e.message,"error");}
+}
+function restoreFork() {
+  if(!backup)return;
+  interrupt();
+  // Both histories agree up to the saved fork.
+  game.seek(backup.fork);
+  game.log=backup.log; game.size=backup.log.length;
+  dirty=backup.dirty;source=example.value=backup.source;
+  backup=null;
+  message("已恢复原路线，停在分叉处。");refresh();
+}
+async function search() {
+  if(busy){cancelSearch();return;}
+  interrupt();
+  const version=searchVersion,active=()=>version===searchVersion;
+  busy=true;$("search").textContent="停止搜索";
+  $("found").hidden=false; $("accept").hidden=true;
+  function report(n){$("search-info").textContent="已访问 "+num(n)+" 个节点…";}
+  report(0);
+  try {
+    const r=await longest(game.layout(true),limit.steps-game.t,active,report);
+    if(!r || !active())return;
+    if(!r.complete && game.size-game.t>r.steps.length)
+      r.steps=game.log.slice(game.t,game.size);
+    result=r.steps;
+    $("search-info").textContent=(r.complete?"已证最优，最多续推 ":"达到搜索或路线容量上限，已知可续推 ")+
+      num(r.steps.length)+" 步。访问了 "+num(r.visited)+" 个节点。";
+    $("accept").hidden=!r.steps.length;
+  }catch(e){message(e.message,"error");cancelSearch();}
+  if(active()){busy=false;$("search").textContent="重新搜索";}
+}
+function acceptResult(){
+  if(!result)return;
+  const steps=result,at=game.t;
+  interrupt();
+  for(const d of steps)recordPush(d);
+  game.seek(at);
+  message("已接入 "+num(steps.length)+" 步。点击播放查看续推。","success");
+  refresh();
+}
+
+// A drawing stroke or a rectangular batch is one undoable edit.
+function startEditor() {
+  if(editor) return;
+  interrupt();
+  const cells=Uint16Array.from(game.grid,id=>id?game.labels[id].charCodeAt(0):0);
+  editor={cells,p:game.p,count:game.labels.length-1,tool:"box",undo:[],redo:[],
+          selected:new Set(),demo:"",changed:false};
+  view.follow=false;
+  refresh();
+}
+function editSnapshot() {
+  const {p,count,changed,demo}=editor;
+  return {cells:editor.cells.slice(),selected:Uint32Array.from(editor.selected),p,count,changed,demo};
+}
+function beginEdit(action) {
+  message();
+  const label=boxLabel($("box-label").value.trim()||"$");
+  if(action==="box" && !units.includes(label)){
+    message("点选常用标签，或输入单个英文字母、数字、$、- 或 =。","error");return false;
+  }
+  editor.label=label.charCodeAt(0);editor.prev=editSnapshot();
+  editor.pending=false;
+  return true;
+}
+function paintCell(p,tool) {
+  if(tool==="person"){
+    if(editor.cells[p]) {message("请先擦除该格的箱子，再放人物。","error");return;}
+    if(editor.p===p)return;
+    message();editor.p=p;
+  }else{
+    if(p===editor.p){
+      if(tool==="box")message("人物所在格已跳过。");
+      return;
+    }
+    const old=editor.cells[p],value=tool==="erase"?0:editor.label;
+    if(old===value)return;
+    editor.count+=Number(Boolean(value))-Number(Boolean(old));
+    editor.cells[p]=value;
+    if(!value)editor.selected.delete(p);
+  }
+  editor.pending=true;
+}
+function endEdit(){
+  if(editor.pending){
+    editor.undo.push(editor.prev);
+    const bytes=s=>s.cells.byteLength+s.selected.byteLength;
+    let storage=editor.undo.reduce((total,s)=>total+bytes(s),0);
+    while(editor.undo.length>120 || storage>24000000) storage-=bytes(editor.undo.shift());
+    editor.redo=[];editor.changed=true;
+  }
+  editor.prev=null;refresh();
+}
+function changeEdit(redo) {
+  const from=redo?editor.redo:editor.undo,to=redo?editor.undo:editor.redo;
+  if(!from.length)return;
+  to.push(editSnapshot());Object.assign(editor,from.pop());
+  editor.selected=new Set(editor.selected);
+  message();refresh();
+}
+function applyRange(){
+  const tool=editor.tool;
+  try{
+    const xs=axisRange($("xs").value,game.origin[0],game.w);
+    const ys=axisRange($("ys").value,game.origin[1],game.h);
+    if(tool==="select"){
+      selectBoxes(ys.flatMap(y=>xs.map(x=>y*game.w+x)));
+      return;
+    }
+    assert(tool!=="person" || xs.length*ys.length===1,"人物只接受一列和一行。");
+    if(!beginEdit(tool))return;
+    for(const x of xs)for(const y of ys)paintCell(y*game.w+x,tool);
+    if($("status").hidden)message("已处理 "+num(xs.length*ys.length)+" 个格子。","success");
+    endEdit();
+  }catch(e){message(e.message,"error");}
+}
+function draftLayout() {
+  const boxes=[];
+  editor.cells.forEach((code,pos)=>{if(code)boxes.push([pos,String.fromCharCode(code)]);});
+  return {w:game.w,h:game.h,origin:game.origin,start:editor.p,boxes};
+}
+function draftGame() {
+  const spec=draftLayout();
+  if(editor.demo){
+    try{return Game.load({...spec,route:editor.demo});}
+    catch(e){return new Game(spec);}
+  }
+  return new Game(spec);
+}
+function finishEditor(apply){
+  if(!editor)return;
+  if(apply && editor.changed){
+    const remaining=game.size-game.t;
+    const written=$("batch").value;
+    const demo=editor.demo,g=draftGame();
+    const route=written.trim()?written:demo||encode(game.log.subarray(game.t,game.size));
+    install(g,"",true,true);
+    $("batch").value=g.size?written:route;
+    if(demo && g.size)message("已载入 "+num(g.size)+" 步示范路线，可直接播放。","success");
+    else if(demo){
+      $("batch").value=demo;
+      message("改动后示范路线受阻。已放入试推框，执行可查看受阻位置。");
+    }else if(remaining && !written.trim())
+      message("原路线剩余 "+num(remaining)+" 步已填入试推框，可点“执行路线”测试新摆法。");
+  }else{editor=null;message();refresh();}
+  canvas.focus({preventScroll:true});
+}
+
+function openModal(id){stop();$(id).showModal();}
+let pasting=false;
+function newMode(paste){
+  pasting=paste;
+  $("paste").setAttribute("aria-pressed",String(paste));
+  $("blank").setAttribute("aria-pressed",String(!paste));
+  $("dims").hidden=$("width").disabled=$("height").disabled=paste;
+  $("paste-fields").hidden=!paste;$("new-error").textContent="";
+}
+function createBoard(e) {
+  e.preventDefault();
+  try{
+    const o=Number($("origin").value), origin=[o,o];
+    const w=Number($("width").value),h=Number($("height").value);
+    const g=new Game(pasting?asciiMap($("ascii").value,origin):
+      {w,h,origin,start:Math.floor(w/2)+w*Math.floor(h/2),boxes:[]});
+    if(!discardAllowed())return;
+    $("new-dialog").close();
+    install(g,"",true);startEditor();setBoxLabel("$");
+  }catch(e){$("new-error").textContent=e.message;}
+}
+function save(){
+  stop();
+  const g=editor?.changed?draftGame():game;
+  const record=g.save();
+  const url=URL.createObjectURL(new Blob([JSON.stringify(record)],{type:"application/json"}));
+  const link=document.createElement("a");
+  link.href=url;link.download="push-"+g.w+"x"+g.h+"-"+g.t+".json";
+  link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  if(g===game)dirty=false;
+  message(g===game?"已导出棋盘、路线和当前步数。":"已导出摆盘草稿，打开时从第 0 步开始。","success");
+}
+async function openFile(){
+  const file=$("file").files[0]; if(!file)return;
+  stop();
+  try{
+    assert(file.size<=32000000,"文件过大。");
+    const spec=JSON.parse((await file.text()).replace(/^\uFEFF/,""));
+    assert(spec?.version===1 && typeof spec.route==="string" && Number.isInteger(spec.step),"请打开本模拟器导出的 JSON 文件。");
+    const g=Game.load(spec);
+    if(!discardAllowed()) return;
+    install(g);message("已打开 "+file.name+"。","success");
+  }catch(e){message("打开失败。"+e.message,"error");}
+  finally{$("file").value="";}
+}
+function bind() {
+  const custom=new Option("自定义实验","");custom.disabled=true;example.add(custom);
+  presets.forEach((p,k)=>example.add(new Option(p.name,k)));
+  example.onchange=()=>{
+    const n=example.value;
+    if(discardAllowed())install(Game.load(presets[n]),n);
+    else example.value=source;
+    example.blur();
+  };
+  $("help").onclick=()=>openModal("help-dialog");
+  $("open").onclick=()=>{stop();$("file").click();};
+  $("file").onchange=openFile;$("save").onclick=save;
+  $("new").onclick=()=>{newMode(false);openModal("new-dialog");};
+  $("blank").onclick=()=>newMode(false);$("paste").onclick=()=>newMode(true);
+  $("new-form").onsubmit=createBoard;
+  document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+  $("record").onclick=()=>{
+    $("record-size").textContent=num(game.size)+" 步";
+    $("text-route").value=game.route();$("copy").textContent="复制";openModal("route-dialog");
+  };
+  $("copy").onclick=async()=>{
+    $("text-route").select();
+    try{await navigator.clipboard.writeText($("text-route").value);$("copy").textContent="已复制";}
+    catch{$("copy").textContent="已选中，请按 Ctrl+C";}
+  };
+  $("edit-tab").onclick=startEditor;
+  $("sim-tab").onclick=$("apply-edit").onclick=()=>{guideOpen=false;finishEditor(true);refresh();};
+  $("cancel-edit").onclick=()=>finishEditor(false);
+  tools.forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+  setBoxLabel("$");
+  for(const button of labelButtons)button.onclick=()=>{
+    setBoxLabel(button.dataset.label);message();
+  };
+  $("box-label").onfocus=$("box-label").onclick=e=>e.target.select();
+  $("box-label").oninput=e=>{setBoxLabel(e.target.value);message();};
+  $("box-label").onblur=e=>setBoxLabel(boxLabel(e.target.value.trim()||"$"));
+  $("undo-edit").onclick=()=>changeEdit(false);$("redo-edit").onclick=()=>changeEdit(true);
+  $("apply-range").onclick=applyRange;
+  $("clear-edit").onclick=()=>{
+    beginEdit("erase");editor.cells.fill(0);editor.count=0;editor.selected.clear();
+    editor.demo="";editor.pending=true;endEdit();
+  };
+  $("first").onclick=()=>jump(0);$("last").onclick=()=>jump(game.size);
+  $("back").onclick=()=>jump(game.t-1);$("next").onclick=()=>jump(game.t+1);
+  $("seek").oninput=()=>jump(Number($("seek").value));
+  $("jump").onfocus=stop;
+  $("jump").onchange=()=>jump($("jump").valueAsNumber);
+  $("jump").onkeydown=e=>{if(e.key==="Enter")e.target.blur();};
+  $("turn").onclick=()=>{
+    let n=game.t+1;
+    while(n<game.size && game.log[n]===game.log[n-1])n++;
+    jump(n);
+  };
+  $("play").onclick=()=>play();
+  $("speed").onchange=e=>e.target.blur();
+  directionButtons.forEach(b=>b.onclick=e=>manual(Number(b.dataset.d),$("slide").checked||e.shiftKey));
+  $("run").onclick=runRoute;
+  $("search").onclick=search; $("accept").onclick=acceptResult;
+  $("restore").onclick=restoreFork;
+  document.addEventListener("keydown",e=>{
+    if(e.isComposing || drag || document.querySelector("dialog[open]"))return;
+    if((e.ctrlKey||e.metaKey) && e.key==="Enter" && !editor){e.preventDefault();runRoute();return;}
+    if(e.altKey || e.target.matches("input:not([type=checkbox]),select,textarea"))return;
+    if(e.code==="Space" && e.target.matches("input[type=checkbox]"))return;
+    const key=e.key.toLowerCase(), d=["ArrowRight","ArrowUp","ArrowLeft","ArrowDown"].indexOf(e.key);
+    if(editor&&editShortcut(e,key,d))return;
+    if(key==="z"||key==="y"){
+      e.preventDefault();
+      const redo=key==="y"||e.shiftKey;
+      if(editor)changeEdit(redo);
+      else jump(clamp(game.t+(redo?1:-1),0,game.size));
+      return;
+    }
+    if(editor||e.ctrlKey||e.metaKey)return;
+    if(d>=0) {e.preventDefault();manual(d,e.shiftKey||$("slide").checked);}
+    else if(e.code==="Space") {e.preventDefault();if(!e.repeat)play();}
+    else if(key==="home"||key==="end"){e.preventDefault();jump(key==="home"?0:game.size);}
+  });
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)stop();});
+  window.addEventListener("beforeunload",e=>{
+    if(dirty||editor?.changed){e.preventDefault();e.returnValue="";}
+  });
+}
+bind();bindView();bindSelection();bindGuide();install(Game.load(presets[regularIndex]),String(regularIndex));
+
+})();
+</script>
+</body>
+</html>

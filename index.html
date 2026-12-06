@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>杂项 · Nlll</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper: #faf8f0;
+      --ink: #302f29;
+      --muted: #625f53;
+      --rule: #cfcabb;
+      --accent: #68502e;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #262722;
+        --ink: #f2efe2;
+        --muted: #c3c0b3;
+        --rule: #54554a;
+        --accent: #e3c585;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      max-width: 46rem;
+      margin: 0 auto;
+      padding: 1.5rem clamp(1.25rem, 5vw, 3rem) 4rem;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: Georgia, "Songti SC", "SimSun", serif;
+      line-height: 1.65;
+    }
+    nav { display: flex; flex-wrap: wrap; gap: 1.6rem; border-bottom: 1px solid var(--rule); }
+    nav a { padding-block: .45rem .8rem; font: .85rem/1.6 system-ui, sans-serif; letter-spacing: .08em; }
+    a { color: var(--accent); text-underline-offset: .25em; }
+    a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+    h1 { margin: clamp(2.5rem, 9vw, 5rem) 0 1.75rem; font-size: clamp(2rem, 6vw, 3rem); font-weight: 500; }
+    ul { list-style: none; padding: 0; }
+    li { padding: 1.25rem 0; border-block-start: 1px solid var(--rule); }
+    li a { font-size: 1.35rem; }
+    p { margin: .45rem 0; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <nav aria-label="站点导航">
+    <a href="/" lang="en">Home</a>
+    <a href="/blog/" lang="en">Blog</a>
+  </nav>
+  <main>
+    <h1>杂项</h1>
+    <ul>
+      <li>
+        <a href="./push-simulator/">推箱模拟器</a>
+        <p>每走一步都要推动一只箱子。选择示例棋盘，手动试推，或逐步回放路线。</p>
+      </li>
+    </ul>
+  </main>
+</body>
+</html>
